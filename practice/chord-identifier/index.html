@@ -1,0 +1,977 @@
+<style>
+  .gci-widget,
+  .gci-widget * {
+    box-sizing: border-box;
+  }
+
+  .gci-widget {
+    --gci-bg: #f3f2ef;
+    --gci-bg-deep: #ebe7df;
+    --gci-card: rgba(255, 255, 255, 0.97);
+    --gci-border: rgba(28, 36, 42, 0.08);
+    --gci-ink: #1a1c1f;
+    --gci-muted: #66615b;
+    --gci-accent: #aa5a1d;
+    --gci-accent-deep: #8a4516;
+    --gci-selected: #223641;
+    --gci-selected-shadow: rgba(34, 54, 65, 0.28);
+    --gci-fret-wire: rgba(248, 237, 221, 0.75);
+    --gci-nut: #e7d6bd;
+    --gci-chip: #f2f0ec;
+    margin: 0 auto;
+    max-width: 1120px;
+    color: var(--gci-ink);
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+  }
+
+  .gci-widget .gci-shell {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--gci-border);
+    border-radius: 28px;
+    background:
+      radial-gradient(circle at top left, rgba(34, 54, 65, 0.06), transparent 24%),
+      radial-gradient(circle at top right, rgba(170, 90, 29, 0.08), transparent 28%),
+      linear-gradient(145deg, var(--gci-bg), var(--gci-bg-deep));
+    box-shadow: 0 24px 60px rgba(20, 30, 38, 0.08);
+  }
+
+  .gci-widget .gci-shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(34, 54, 65, 0.04), transparent 18%),
+      radial-gradient(circle at 85% 8%, rgba(170, 90, 29, 0.05), transparent 22%);
+  }
+
+  .gci-widget .gci-content {
+    position: relative;
+    z-index: 1;
+    padding: 24px;
+  }
+
+  .gci-widget .gci-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .gci-widget .gci-eyebrow {
+    margin: 0 0 8px;
+    color: var(--gci-accent-deep);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .gci-widget .gci-title {
+    margin: 0 0 10px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 0.96;
+  }
+
+  .gci-widget .gci-copy {
+    margin: 0;
+    max-width: 58ch;
+    color: var(--gci-muted);
+    line-height: 1.65;
+  }
+
+  .gci-widget .gci-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .gci-widget button {
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .gci-widget .gci-button {
+    border: 0;
+    border-radius: 999px;
+    padding: 13px 16px;
+    font-weight: 700;
+    transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+  }
+
+  .gci-widget .gci-button:hover,
+  .gci-widget .gci-button:focus-visible {
+    transform: translateY(-1px);
+  }
+
+  .gci-widget .gci-button:focus-visible,
+  .gci-widget .gci-fret:focus-visible {
+    outline: 3px solid rgba(184, 93, 26, 0.32);
+    outline-offset: 2px;
+  }
+
+  .gci-widget .gci-button--secondary {
+    background: #efede9;
+    color: var(--gci-ink);
+    border: 1px solid var(--gci-border);
+  }
+
+  .gci-widget .gci-button--primary {
+    background: linear-gradient(135deg, var(--gci-accent), var(--gci-accent-deep));
+    color: #fffaf4;
+    box-shadow: 0 14px 28px rgba(138, 65, 15, 0.24);
+  }
+
+  .gci-widget .gci-stats {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.8fr);
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .gci-widget .gci-card {
+    border: 1px solid var(--gci-border);
+    border-radius: 20px;
+    background: var(--gci-card);
+  }
+
+  .gci-widget .gci-card--main {
+    padding: 20px;
+  }
+
+  .gci-widget .gci-card--side {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+  }
+
+  .gci-widget .gci-label {
+    margin: 0 0 8px;
+    color: var(--gci-accent-deep);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .gci-widget .gci-chord-name {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(28px, 3vw, 42px);
+    line-height: 1.02;
+  }
+
+  .gci-widget .gci-result-copy {
+    margin: 14px 0 0;
+    color: var(--gci-muted);
+    line-height: 1.65;
+  }
+
+  .gci-widget .gci-note-set {
+    margin-top: 14px;
+  }
+
+  .gci-widget .gci-note-chip,
+  .gci-widget .gci-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    margin: 0 8px 8px 0;
+    border: 1px solid var(--gci-border);
+    border-radius: 999px;
+    background: var(--gci-chip);
+    font-size: 14px;
+  }
+
+  .gci-widget .gci-meta-title {
+    margin: 0 0 4px;
+    color: var(--gci-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .gci-widget .gci-meta-value {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  .gci-widget .gci-board-wrap {
+    position: relative;
+    margin-bottom: 18px;
+    overflow-x: auto;
+    border-radius: 24px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.24), transparent 24%),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.07), transparent 20%, rgba(36, 19, 8, 0.18)),
+      linear-gradient(135deg, #4a3326, #654534 42%, #866148 70%, #ad8460);
+    padding: 16px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 -24px 34px rgba(54, 28, 10, 0.14);
+  }
+
+  .gci-widget .gci-board-wrap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 18% 50%, rgba(255, 255, 255, 0.08), transparent 24%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.08));
+  }
+
+  .gci-widget .gci-board {
+    position: relative;
+    display: grid;
+    grid-template-columns: 132px 72px repeat(12, minmax(56px, 1fr));
+    column-gap: 0;
+    row-gap: 0;
+    align-items: center;
+    min-width: 900px;
+  }
+
+  .gci-widget .gci-corner,
+  .gci-widget .gci-fret-label,
+  .gci-widget .gci-string-label {
+    color: #fff4e5;
+  }
+
+  .gci-widget .gci-corner {
+    padding: 0 12px 12px 8px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .gci-widget .gci-fret-label {
+    text-align: center;
+    padding: 0 0 12px;
+    background: none;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0.9;
+  }
+
+  .gci-widget .gci-fret-label--marker {
+    color: #fffdf7;
+    text-shadow: 0 0 14px rgba(255, 247, 227, 0.26);
+  }
+
+  .gci-widget .gci-string-label {
+    min-height: 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 14px 0 6px;
+    font-weight: 700;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), transparent 88%);
+  }
+
+  .gci-widget .gci-string-sub {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0.82;
+  }
+
+  .gci-widget .gci-string-line {
+    position: relative;
+    min-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gci-widget .gci-string-line::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: var(--gci-string-gauge, 2px);
+    transform: translateY(-50%);
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(252, 247, 238, 0.96) 18%, rgba(255, 255, 255, 0.16));
+    box-shadow: 0 1px 0 rgba(76, 55, 38, 0.22);
+  }
+
+  .gci-widget .gci-string-line::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--gci-fret-width, 3px);
+    height: 100%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(231, 212, 189, 0.66));
+    box-shadow: -1px 0 0 rgba(60, 39, 22, 0.18);
+  }
+
+  .gci-widget .gci-string-line.gci-open::after {
+    width: 11px;
+    background: linear-gradient(180deg, #f3e7d4, #d3b894);
+    box-shadow:
+      -2px 0 0 rgba(76, 47, 28, 0.18),
+      1px 0 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .gci-widget .gci-fret {
+    position: relative;
+    z-index: 1;
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+    padding: 0;
+    border: 1px solid rgba(255, 246, 233, 0.44);
+    border-radius: 999px;
+    background: rgba(255, 250, 244, 0.95);
+    color: var(--gci-ink);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 10px 18px rgba(54, 29, 12, 0.18);
+    transition:
+      transform 140ms ease,
+      background 140ms ease,
+      box-shadow 140ms ease,
+      border-color 140ms ease;
+  }
+
+  .gci-widget .gci-fret:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 24px rgba(61, 35, 17, 0.18);
+  }
+
+  .gci-widget .gci-fret.is-selected {
+    background: linear-gradient(135deg, #2aa382, var(--gci-selected));
+    color: #f7fffc;
+    box-shadow: 0 16px 28px var(--gci-selected-shadow);
+    border-color: rgba(255, 255, 255, 0.42);
+    transform: scale(1.05);
+  }
+
+  .gci-widget .gci-note-name {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    transition: opacity 140ms ease;
+  }
+
+  .gci-widget .gci-fret-meta {
+    display: none;
+  }
+
+  .gci-widget .gci-fret.labels-hidden .gci-note-name {
+    opacity: 0;
+  }
+
+  .gci-widget .gci-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .gci-widget .gci-panel {
+    padding: 18px;
+  }
+
+  .gci-widget .gci-panel-copy {
+    margin: 0 0 12px;
+    color: var(--gci-muted);
+    line-height: 1.6;
+  }
+
+  .gci-widget .gci-empty {
+    margin: 0;
+    color: var(--gci-muted);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 900px) {
+    .gci-widget .gci-stats,
+    .gci-widget .gci-panels {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .gci-widget .gci-content {
+      padding: 16px;
+    }
+
+    .gci-widget .gci-board-wrap {
+      padding: 12px;
+    }
+  }
+</style>
+
+<div class="gci-widget">
+  <div class="gci-shell">
+    <div class="gci-content">
+      <div class="gci-header">
+        <div>
+          <p class="gci-eyebrow">Interactive Guitar Tool</p>
+          <h2 class="gci-title">Chord Identifier</h2>
+          <p class="gci-copy">
+            Click any note positions on the fretboard and this tool will identify the most likely
+            chord from the note set you entered.
+          </p>
+        </div>
+
+        <div class="gci-actions">
+          <button class="gci-button gci-button--secondary" data-gci="example" type="button">Load Cmaj7</button>
+          <button class="gci-button gci-button--secondary" data-gci="note-toggle" type="button">Hide Note Names</button>
+          <button class="gci-button gci-button--primary" data-gci="clear" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="gci-stats">
+        <section class="gci-card gci-card--main" aria-live="polite">
+          <p class="gci-label">Detected Chord</p>
+          <h3 class="gci-chord-name" data-gci="chord-name">Select at least 2 notes</h3>
+          <p class="gci-result-copy" data-gci="result-copy">
+            Start by clicking any fret positions below. Duplicate notes are ignored for naming,
+            and the lowest selected pitch is used for slash chords.
+          </p>
+          <div class="gci-note-set" data-gci="note-set"></div>
+        </section>
+
+        <aside class="gci-card gci-card--side">
+          <div>
+            <p class="gci-meta-title">Lowest Note</p>
+            <p class="gci-meta-value" data-gci="bass-note">None selected yet</p>
+          </div>
+          <div>
+            <p class="gci-meta-title">Unique Pitch Classes</p>
+            <p class="gci-meta-value" data-gci="unique-count">0</p>
+          </div>
+          <div>
+            <p class="gci-meta-title">Selected Notes Total</p>
+            <p class="gci-meta-value" data-gci="selected-count">0</p>
+          </div>
+        </aside>
+      </div>
+
+      <div class="gci-board-wrap">
+        <div class="gci-board" data-gci="fretboard" role="grid" aria-label="Clickable guitar fretboard"></div>
+      </div>
+
+      <div class="gci-panels">
+        <section class="gci-card gci-panel">
+          <p class="gci-label">Selected Positions</p>
+          <p class="gci-panel-copy">Every clicked note appears here from lowest pitch to highest pitch.</p>
+          <div data-gci="selected-positions"></div>
+        </section>
+
+        <section class="gci-card gci-panel">
+          <p class="gci-label">Alternate Matches</p>
+          <p class="gci-panel-copy">Some note sets can be named more than one way, especially in inversions.</p>
+          <div data-gci="alternate-matches"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const root = document.currentScript.previousElementSibling;
+
+    if (!root || !root.classList.contains("gci-widget")) {
+      return;
+    }
+
+    const SHARP_NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const FLAT_NOTE_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+    const ROOT_NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+    const STRING_DATA = [
+      { id: "low-e", label: "Low E", shortLabel: "E", midi: 40, pitchClass: 4 },
+      { id: "a", label: "A", shortLabel: "A", midi: 45, pitchClass: 9 },
+      { id: "d", label: "D", shortLabel: "D", midi: 50, pitchClass: 2 },
+      { id: "g", label: "G", shortLabel: "G", midi: 55, pitchClass: 7 },
+      { id: "b", label: "B", shortLabel: "B", midi: 59, pitchClass: 11 },
+      { id: "high-e", label: "High E", shortLabel: "E", midi: 64, pitchClass: 4 }
+    ];
+    const FRETS = Array.from({ length: 13 }, (_, index) => index);
+    const FRET_MARKERS = new Set([3, 5, 7, 9, 12]);
+    const DISPLAY_STRING_INDICES = STRING_DATA.map((_, index) => index).reverse();
+    const STRING_GAUGES = [3.8, 3.2, 2.7, 2.3, 1.9, 1.5];
+    const selectedPositions = new Map();
+    let showNoteNames = true;
+
+    const CHORD_PATTERNS = [
+      { suffix: "5", required: [0, 7], optional: [], priority: 56, description: "Power chord" },
+      { suffix: "", required: [0, 4, 7], optional: [], priority: 94, description: "Major triad" },
+      { suffix: "m", required: [0, 3, 7], optional: [], priority: 93, description: "Minor triad" },
+      { suffix: "dim", required: [0, 3, 6], optional: [], priority: 90, description: "Diminished triad" },
+      { suffix: "aug", required: [0, 4, 8], optional: [], priority: 89, description: "Augmented triad" },
+      { suffix: "sus2", required: [0, 2, 7], optional: [], priority: 88, description: "Suspended second chord" },
+      { suffix: "sus4", required: [0, 5, 7], optional: [], priority: 88, description: "Suspended fourth chord" },
+      { suffix: "add9", required: [0, 2, 4], optional: [7], priority: 103, description: "Added ninth chord" },
+      { suffix: "m(add9)", required: [0, 2, 3], optional: [7], priority: 102, description: "Minor added ninth chord" },
+      { suffix: "add11", required: [0, 4, 5], optional: [7], priority: 98, description: "Added eleventh chord" },
+      { suffix: "m(add11)", required: [0, 3, 5], optional: [7], priority: 97, description: "Minor added eleventh chord" },
+      { suffix: "6", required: [0, 4, 9], optional: [7], priority: 102, description: "Major sixth chord" },
+      { suffix: "m6", required: [0, 3, 9], optional: [7], priority: 101, description: "Minor sixth chord" },
+      { suffix: "6/9", required: [0, 2, 4, 9], optional: [7], priority: 114, description: "Six add nine chord" },
+      { suffix: "m6/9", required: [0, 2, 3, 9], optional: [7], priority: 113, description: "Minor six add nine chord" },
+      { suffix: "7", required: [0, 4, 10], optional: [7], priority: 110, description: "Dominant seventh chord" },
+      { suffix: "maj7", required: [0, 4, 11], optional: [7], priority: 111, description: "Major seventh chord" },
+      { suffix: "m7", required: [0, 3, 10], optional: [7], priority: 109, description: "Minor seventh chord" },
+      { suffix: "m7b5", required: [0, 3, 6, 10], optional: [], priority: 108, description: "Half-diminished seventh chord" },
+      { suffix: "dim7", required: [0, 3, 6, 9], optional: [], priority: 107, description: "Diminished seventh chord" },
+      { suffix: "m(maj7)", required: [0, 3, 11], optional: [7], priority: 106, description: "Minor major seventh chord" },
+      { suffix: "7sus4", required: [0, 5, 10], optional: [7], priority: 104, description: "Suspended dominant seventh chord" },
+      { suffix: "7sus2", required: [0, 2, 10], optional: [7], priority: 103, description: "Suspended second dominant seventh chord" },
+      { suffix: "maj7sus2", required: [0, 2, 11], optional: [7], priority: 102, description: "Suspended second major seventh chord" },
+      { suffix: "maj7sus4", required: [0, 5, 11], optional: [7], priority: 102, description: "Suspended fourth major seventh chord" },
+      { suffix: "9", required: [0, 2, 4, 10], optional: [7], priority: 120, description: "Dominant ninth chord" },
+      { suffix: "maj9", required: [0, 2, 4, 11], optional: [7], priority: 121, description: "Major ninth chord" },
+      { suffix: "m9", required: [0, 2, 3, 10], optional: [7], priority: 119, description: "Minor ninth chord" },
+      { suffix: "m(maj9)", required: [0, 2, 3, 11], optional: [7], priority: 118, description: "Minor major ninth chord" },
+      { suffix: "7b9", required: [0, 1, 4, 10], optional: [7], priority: 122, description: "Dominant flat ninth chord" },
+      { suffix: "7#9", required: [0, 3, 4, 10], optional: [7], priority: 122, description: "Dominant sharp ninth chord" },
+      { suffix: "7b9#9", required: [0, 1, 3, 4, 10], optional: [7], priority: 124, description: "Altered dominant chord with flat and sharp ninths" },
+      { suffix: "9sus4", required: [0, 2, 5, 10], optional: [7], priority: 117, description: "Suspended ninth chord" },
+      { suffix: "11", required: [0, 2, 5, 10], optional: [7], priority: 115, description: "Eleventh chord" },
+      { suffix: "m11", required: [0, 3, 5, 10], optional: [2, 7], priority: 123, description: "Minor eleventh chord" },
+      { suffix: "maj7#11", required: [0, 4, 6, 11], optional: [2, 7], priority: 124, description: "Major seventh sharp eleventh chord" },
+      { suffix: "maj9#11", required: [0, 2, 4, 6, 11], optional: [7], priority: 128, description: "Major ninth sharp eleventh chord" },
+      { suffix: "9#11", required: [0, 2, 4, 6, 10], optional: [7], priority: 127, description: "Dominant ninth sharp eleventh chord" },
+      { suffix: "13", required: [0, 4, 9, 10], optional: [2, 7], priority: 130, description: "Dominant thirteenth chord" },
+      { suffix: "maj13", required: [0, 4, 9, 11], optional: [2, 7], priority: 131, description: "Major thirteenth chord" },
+      { suffix: "m13", required: [0, 3, 9, 10], optional: [2, 5, 7], priority: 129, description: "Minor thirteenth chord" },
+      { suffix: "13sus4", required: [0, 5, 9, 10], optional: [2, 7], priority: 128, description: "Suspended thirteenth chord" },
+      { suffix: "7#5", required: [0, 4, 8, 10], optional: [2], priority: 123, description: "Augmented dominant seventh chord" },
+      { suffix: "maj7#5", required: [0, 4, 8, 11], optional: [2], priority: 124, description: "Augmented major seventh chord" },
+      { suffix: "7b5", required: [0, 4, 6, 10], optional: [2], priority: 122, description: "Flat five dominant seventh chord" },
+      { suffix: "7b9#11", required: [0, 1, 4, 6, 10], optional: [7], priority: 126, description: "Altered dominant chord with flat ninth and sharp eleventh" },
+      { suffix: "7#9#11", required: [0, 3, 4, 6, 10], optional: [7], priority: 126, description: "Altered dominant chord with sharp ninth and sharp eleventh" },
+      { suffix: "7b9#5", required: [0, 1, 4, 8, 10], optional: [7], priority: 125, description: "Altered dominant chord with flat ninth and sharp fifth" },
+      { suffix: "7#9#5", required: [0, 3, 4, 8, 10], optional: [7], priority: 125, description: "Altered dominant chord with sharp ninth and sharp fifth" }
+    ];
+
+    const INTERVAL_NAMES = {
+      1: "minor second",
+      2: "major second",
+      3: "minor third",
+      4: "major third",
+      5: "perfect fourth",
+      6: "tritone",
+      7: "perfect fifth",
+      8: "minor sixth",
+      9: "major sixth",
+      10: "minor seventh",
+      11: "major seventh"
+    };
+
+    const fretboard = root.querySelector('[data-gci="fretboard"]');
+    const chordName = root.querySelector('[data-gci="chord-name"]');
+    const resultCopy = root.querySelector('[data-gci="result-copy"]');
+    const noteSet = root.querySelector('[data-gci="note-set"]');
+    const bassNote = root.querySelector('[data-gci="bass-note"]');
+    const uniqueCount = root.querySelector('[data-gci="unique-count"]');
+    const selectedCount = root.querySelector('[data-gci="selected-count"]');
+    const selectedPositionsContainer = root.querySelector('[data-gci="selected-positions"]');
+    const alternateMatchesContainer = root.querySelector('[data-gci="alternate-matches"]');
+    const clearButton = root.querySelector('[data-gci="clear"]');
+    const exampleButton = root.querySelector('[data-gci="example"]');
+    const noteToggleButton = root.querySelector('[data-gci="note-toggle"]');
+
+    function getNoteName(pitchClass, mode = "sharp") {
+      const names = mode === "flat" ? FLAT_NOTE_NAMES : SHARP_NOTE_NAMES;
+      return names[((pitchClass % 12) + 12) % 12];
+    }
+
+    function getPreferredRootName(pitchClass) {
+      return ROOT_NOTE_NAMES[((pitchClass % 12) + 12) % 12];
+    }
+
+    function getPositionKey(stringIndex, fret) {
+      return STRING_DATA[stringIndex].id + "-" + fret;
+    }
+
+    function getPositionData(stringIndex, fret) {
+      const string = STRING_DATA[stringIndex];
+      const midi = string.midi + fret;
+      const pitchClass = (string.pitchClass + fret) % 12;
+
+      return {
+        key: getPositionKey(stringIndex, fret),
+        stringIndex,
+        stringLabel: string.label,
+        shortLabel: string.shortLabel,
+        fret,
+        midi,
+        pitchClass,
+        noteName: getNoteName(pitchClass)
+      };
+    }
+
+    function containsAllIntervals(presentIntervals, requiredIntervals) {
+      return requiredIntervals.every((interval) => presentIntervals.includes(interval));
+    }
+
+    function matchesPattern(presentIntervals, pattern) {
+      const allowedIntervals = new Set([...pattern.required, ...pattern.optional]);
+
+      if (!containsAllIntervals(presentIntervals, pattern.required)) {
+        return false;
+      }
+
+      return presentIntervals.every((interval) => allowedIntervals.has(interval));
+    }
+
+    function getTriadInversionLabel(requiredIntervals, bassInterval) {
+      if (requiredIntervals.length !== 3) {
+        return "";
+      }
+
+      if (bassInterval === 0) {
+        return "root position";
+      }
+
+      if (bassInterval === requiredIntervals[1]) {
+        return "1st inversion";
+      }
+
+      if (bassInterval === requiredIntervals[2]) {
+        return "2nd inversion";
+      }
+
+      return "";
+    }
+
+    function getIntervalSummary(uniquePitchClasses) {
+      if (uniquePitchClasses.length !== 2) {
+        return "";
+      }
+
+      const upwardInterval = (uniquePitchClasses[1] - uniquePitchClasses[0] + 12) % 12;
+      const normalizedInterval = upwardInterval <= 6 ? upwardInterval : 12 - upwardInterval;
+
+      if (!normalizedInterval) {
+        return "";
+      }
+
+      return INTERVAL_NAMES[normalizedInterval] || "";
+    }
+
+    function detectChords(selected) {
+      const uniquePitchClasses = [...new Set(selected.map((item) => item.pitchClass))].sort((a, b) => a - b);
+
+      if (uniquePitchClasses.length < 2) {
+        return { uniquePitchClasses, matches: [] };
+      }
+
+      const bassPitchClass = [...selected].sort((a, b) => a.midi - b.midi)[0].pitchClass;
+      const matches = [];
+
+      for (let rootPitch = 0; rootPitch < 12; rootPitch += 1) {
+        const normalized = uniquePitchClasses
+          .map((pitchClass) => (pitchClass - rootPitch + 12) % 12)
+          .sort((a, b) => a - b);
+
+        CHORD_PATTERNS.forEach((pattern) => {
+          if (!matchesPattern(normalized, pattern)) {
+            return;
+          }
+
+          const rootName = getPreferredRootName(rootPitch);
+          const noteNamingMode = rootName.includes("b") ? "flat" : "sharp";
+          const baseName = rootName + pattern.suffix;
+          const slash = bassPitchClass !== rootPitch ? "/" + getNoteName(bassPitchClass, noteNamingMode) : "";
+          const optionalMatchCount = normalized.filter((interval) => pattern.optional.includes(interval)).length;
+          const bassInterval = (bassPitchClass - rootPitch + 12) % 12;
+          const isExactTriadMatch =
+            pattern.optional.length === 0 &&
+            pattern.required.length === 3 &&
+            normalized.length === 3;
+          const inversionLabel = isExactTriadMatch
+            ? getTriadInversionLabel(pattern.required, bassInterval)
+            : "";
+
+          matches.push({
+            root: rootPitch,
+            bassPitchClass,
+            name: isExactTriadMatch ? baseName : baseName + slash,
+            baseName,
+            description: pattern.description,
+            inversionLabel,
+            noteNamingMode,
+            score:
+              pattern.priority +
+              (bassPitchClass === rootPitch ? 14 : 0) +
+              optionalMatchCount * 2 +
+              (isExactTriadMatch ? 36 : 0),
+            intervalCount: normalized.length
+          });
+        });
+      }
+
+      matches.sort((left, right) => {
+        if (right.score !== left.score) {
+          return right.score - left.score;
+        }
+
+        if (right.intervalCount !== left.intervalCount) {
+          return right.intervalCount - left.intervalCount;
+        }
+
+        return left.name.localeCompare(right.name);
+      });
+
+      return { uniquePitchClasses, matches };
+    }
+
+    function renderFretboard() {
+      const fragment = document.createDocumentFragment();
+
+      const corner = document.createElement("div");
+      corner.className = "gci-corner";
+      corner.textContent = "Strings / Frets";
+      fragment.appendChild(corner);
+
+      FRETS.forEach((fret) => {
+        const fretLabel = document.createElement("div");
+        fretLabel.className = "gci-fret-label" + (FRET_MARKERS.has(fret) ? " gci-fret-label--marker" : "");
+        fretLabel.textContent = fret;
+        fragment.appendChild(fretLabel);
+      });
+
+      DISPLAY_STRING_INDICES.forEach((stringIndex) => {
+        const string = STRING_DATA[stringIndex];
+        const label = document.createElement("div");
+        label.className = "gci-string-label";
+        label.innerHTML = string.label + '<span class="gci-string-sub">' + string.shortLabel + " string</span>";
+        fragment.appendChild(label);
+
+        FRETS.forEach((fret) => {
+          const position = getPositionData(stringIndex, fret);
+          const cell = document.createElement("div");
+          cell.className = "gci-string-line" + (fret === 0 ? " gci-open" : "");
+          cell.style.setProperty("--gci-string-gauge", STRING_GAUGES[stringIndex] + "px");
+
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "gci-fret";
+          button.dataset.positionKey = position.key;
+          button.dataset.stringIndex = String(stringIndex);
+          button.dataset.fret = String(fret);
+          button.dataset.pitchClass = String(position.pitchClass);
+          button.setAttribute(
+            "aria-label",
+            position.stringLabel + ", fret " + fret + ", note " + position.noteName
+          );
+          button.innerHTML = '<span class="gci-note-name">' + position.noteName + "</span>";
+
+          button.addEventListener("click", () => {
+            togglePosition(position);
+          });
+
+          cell.appendChild(button);
+          fragment.appendChild(cell);
+        });
+      });
+
+      fretboard.innerHTML = "";
+      fretboard.appendChild(fragment);
+    }
+
+    function togglePosition(position) {
+      if (selectedPositions.has(position.key)) {
+        selectedPositions.delete(position.key);
+      } else {
+        [...selectedPositions.values()].forEach((selectedPosition) => {
+          if (selectedPosition.stringIndex === position.stringIndex) {
+            selectedPositions.delete(selectedPosition.key);
+          }
+        });
+
+        selectedPositions.set(position.key, position);
+      }
+
+      updateUI();
+    }
+
+    function clearAll() {
+      selectedPositions.clear();
+      updateUI();
+    }
+
+    function loadExample() {
+      selectedPositions.clear();
+
+      [
+        getPositionData(1, 3),
+        getPositionData(2, 2),
+        getPositionData(3, 0),
+        getPositionData(4, 0),
+        getPositionData(5, 0)
+      ].forEach((position) => {
+        selectedPositions.set(position.key, position);
+      });
+
+      updateUI();
+    }
+
+    function renderNoteSet(uniquePitchClasses, noteNamingMode) {
+      noteSet.innerHTML = "";
+
+      uniquePitchClasses.forEach((pitchClass) => {
+        const chip = document.createElement("span");
+        chip.className = "gci-note-chip";
+        chip.textContent = getNoteName(pitchClass, noteNamingMode);
+        noteSet.appendChild(chip);
+      });
+    }
+
+    function renderSelectedPositions(selected, noteNamingMode) {
+      selectedPositionsContainer.innerHTML = "";
+
+      if (!selected.length) {
+        const empty = document.createElement("p");
+        empty.className = "gci-empty";
+        empty.textContent = "No notes selected yet.";
+        selectedPositionsContainer.appendChild(empty);
+        return;
+      }
+
+      selected.forEach((position) => {
+        const pill = document.createElement("div");
+        pill.className = "gci-pill";
+        pill.textContent =
+          position.stringLabel + " - fret " + position.fret + " - " + getNoteName(position.pitchClass, noteNamingMode);
+        selectedPositionsContainer.appendChild(pill);
+      });
+    }
+
+    function renderAlternateMatches(matches) {
+      alternateMatchesContainer.innerHTML = "";
+      const closeAlternates = matches.slice(1).filter((match) => match.score >= matches[0].score - 6);
+
+      if (matches.length <= 1 || !closeAlternates.length) {
+        const empty = document.createElement("p");
+        empty.className = "gci-empty";
+        empty.textContent = "No alternate chord names for the current note set.";
+        alternateMatchesContainer.appendChild(empty);
+        return;
+      }
+
+      closeAlternates.slice(0, 5).forEach((match) => {
+        const pill = document.createElement("div");
+        pill.className = "gci-pill";
+        pill.textContent = match.name;
+        alternateMatchesContainer.appendChild(pill);
+      });
+    }
+
+    function updateButtonStates() {
+      root.querySelectorAll(".gci-fret").forEach((button) => {
+        const isSelected = selectedPositions.has(button.dataset.positionKey);
+        button.classList.toggle("is-selected", isSelected);
+        button.setAttribute("aria-pressed", String(isSelected));
+      });
+    }
+
+    function updateFretNoteLabels(noteNamingMode) {
+      root.querySelectorAll(".gci-fret").forEach((button) => {
+        const pitchClass = Number(button.dataset.pitchClass);
+        const stringIndex = Number(button.dataset.stringIndex);
+        const fret = Number(button.dataset.fret);
+        const noteName = getNoteName(pitchClass, noteNamingMode);
+        const noteLabel = button.querySelector(".gci-note-name");
+
+        if (noteLabel) {
+          noteLabel.textContent = noteName;
+        }
+
+        button.classList.toggle("labels-hidden", !showNoteNames);
+        button.setAttribute("aria-label", STRING_DATA[stringIndex].label + ", fret " + fret + ", note " + noteName);
+      });
+
+      noteToggleButton.textContent = showNoteNames ? "Hide Note Names" : "Show Note Names";
+    }
+
+    function updateUI() {
+      const selected = [...selectedPositions.values()].sort((left, right) => left.midi - right.midi);
+      const detection = detectChords(selected);
+      const intervalSummary = getIntervalSummary(detection.uniquePitchClasses);
+      const primaryMatch = detection.matches[0];
+      const noteNamingMode = primaryMatch && primaryMatch.noteNamingMode ? primaryMatch.noteNamingMode : "sharp";
+
+      updateButtonStates();
+      updateFretNoteLabels(noteNamingMode);
+      renderNoteSet(detection.uniquePitchClasses, noteNamingMode);
+      renderSelectedPositions(selected, noteNamingMode);
+      renderAlternateMatches(detection.matches);
+
+      selectedCount.textContent = String(selected.length);
+      uniqueCount.textContent = String(detection.uniquePitchClasses.length);
+      bassNote.textContent = selected.length
+        ? getNoteName(selected[0].pitchClass, noteNamingMode) + " (" + selected[0].stringLabel + ", fret " + selected[0].fret + ")"
+        : "None selected yet";
+
+      if (!selected.length) {
+        chordName.textContent = "Select at least 2 notes";
+        resultCopy.textContent =
+          "Start by clicking any fret positions below. Duplicate notes are ignored for naming, and the lowest selected pitch is used for slash chords.";
+        noteSet.innerHTML = "";
+        return;
+      }
+
+      if (detection.uniquePitchClasses.length < 2) {
+        chordName.textContent = "Add one more note";
+        resultCopy.textContent =
+          "Right now you only have one unique pitch class selected, so there is not enough information for a chord name yet.";
+        return;
+      }
+
+      if (primaryMatch) {
+        chordName.textContent = primaryMatch.name;
+        resultCopy.textContent = primaryMatch.inversionLabel && primaryMatch.inversionLabel !== "root position"
+          ? primaryMatch.description +
+            ". This voicing is identified as " +
+            primaryMatch.baseName +
+            " in " +
+            primaryMatch.inversionLabel +
+            " with " +
+            getNoteName(primaryMatch.bassPitchClass, noteNamingMode) +
+            " in the bass."
+          : primaryMatch.description +
+            ". Duplicate notes are ignored for naming, and the lowest pitch is used to show inversions or slash chords when needed.";
+        return;
+      }
+
+      if (intervalSummary) {
+        chordName.textContent = "Interval only";
+        resultCopy.textContent =
+          "These notes form a " +
+          intervalSummary +
+          ", but not one of the chord spellings currently tracked by the tool.";
+        return;
+      }
+
+      chordName.textContent = "No exact match yet";
+      resultCopy.textContent =
+        "The selected notes do not match one of the common chord formulas in this tool. Try adding or removing a note to narrow it down.";
+    }
+
+    clearButton.addEventListener("click", clearAll);
+    exampleButton.addEventListener("click", loadExample);
+    noteToggleButton.addEventListener("click", () => {
+      showNoteNames = !showNoteNames;
+      updateUI();
+    });
+
+    renderFretboard();
+    updateUI();
+  })();
+</script>
