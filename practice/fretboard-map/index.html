@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Natural Notes Fretboard Map</title>
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --card: #ffffff;
+      --text: #111111;
+      --muted: #666666;
+      --line: #d9d9d9;
+      --soft: #f0f0f0;
+      --button: #111111;
+      --button-text: #ffffff;
+      --button-alt: #ececec;
+      --radius: 20px;
+      --wood-1: #f7f3ee;
+      --wood-2: #efe7dd;
+      --dot: #b9b1a7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Avenir Next", "Segoe UI", Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      padding: 22px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+    }
+
+    .sub {
+      margin: 0 0 18px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .instrument-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      background: var(--button-alt);
+      color: #000000 !important;
+      display: block;
+      width: 100%;
+    }
+
+    button.active {
+      background: var(--button);
+      color: #ffffff !important;
+    }
+
+    .summary {
+      background: var(--soft);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      align-items: center;
+    }
+
+    .summary strong { color: var(--text); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .legend-chip {
+      background: var(--soft);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #444;
+    }
+
+    .note-dot.highlighted {
+      background: #000000;
+      box-shadow: 0 0 0 4px rgba(17,17,17,0.12), 0 2px 6px rgba(0,0,0,0.18);
+      transform: scale(1.08);
+    }
+
+    .cell.dimmed .note-dot {
+      opacity: 0.18;
+    }
+
+    .cell.dimmed.empty .note-dot {
+      opacity: 0;
+    }
+
+    .fretboard-shell {
+      overflow-x: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(to right, var(--wood-1), var(--wood-2));
+    }
+
+    .fretboard {
+      min-width: 1180px;
+      display: grid;
+      grid-template-columns: 70px repeat(25, minmax(42px, 1fr));
+      grid-auto-rows: 56px;
+    }
+
+    .marker-row {
+      min-width: 1180px;
+      display: grid;
+      grid-template-columns: 70px repeat(25, minmax(42px, 1fr));
+      background: rgba(255,255,255,0.55);
+    }
+
+    .corner,
+    .fret-num,
+    .string-label,
+    .cell,
+    .marker-spacer,
+    .marker-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+    }
+
+    .corner,
+    .fret-num {
+      min-height: 56px;
+      background: rgba(255,255,255,0.55);
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .fret-num:not(.last),
+    .cell:not(.last) {
+      border-right: 2px solid rgba(130,110,90,0.18);
+    }
+
+    .fret-num.zero,
+    .cell.zero {
+      border-right: 4px solid rgba(80,80,80,0.45);
+      background: rgba(255,255,255,0.35);
+    }
+
+    .string-label {
+      min-height: 56px;
+      background: rgba(255,255,255,0.55);
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .cell {
+      min-height: 56px;
+      border-bottom: 1px solid rgba(120,100,80,0.16);
+    }
+
+    .note-dot {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #111111;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+      white-space: nowrap;
+    }
+
+    .note-dot.long-label {
+      min-width: 56px;
+      font-size: 11px;
+      padding: 0 10px;
+    }
+
+    .cell.empty .note-dot {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .marker-spacer,
+    .marker-cell {
+      min-height: 34px;
+    }
+
+    .marker-double,
+    .marker-single {
+      background: var(--dot);
+      border-radius: 999px;
+    }
+
+    .marker-single {
+      width: 10px;
+      height: 10px;
+    }
+
+    .marker-double-wrap {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .marker-double {
+      width: 10px;
+      height: 10px;
+    }
+
+    .help {
+      margin-top: 16px;
+      background: var(--soft);
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 14px;
+      color: #444;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 1100px) {
+      .instrument-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 700px) {
+      .app {
+        padding: 10px;
+      }
+
+      .card {
+        padding: 14px;
+        border-radius: 16px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .instrument-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      button {
+        min-height: 46px;
+        font-size: 13px;
+        padding: 10px 8px;
+      }
+
+      .summary,
+      .help {
+        font-size: 13px;
+      }
+
+      .fretboard-shell {
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .fretboard,
+      .marker-row {
+        min-width: 1120px;
+      }
+
+      .note-dot.long-label {
+        min-width: 52px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <h1>Natural Notes Fretboard Map</h1>
+      <p class="sub">Pick an instrument to see every natural note across the neck. This tool shows open strings through the 24th fret and hides all sharps and flats.</p>
+
+      <div class="section-title">Choose an Instrument</div>
+      <div class="instrument-grid" id="instrumentGrid"></div>
+
+      <div class="section-title">Display Options</div>
+      <div class="instrument-grid" id="displayGrid"></div>
+
+      <div class="section-title">Highlight a Single Note</div>
+      <div class="instrument-grid" id="noteFilterGrid"></div>
+
+      <div class="summary" id="summaryBox"></div>
+
+      <div class="legend">
+        <div class="legend-chip" id="legendModeChip">Natural notes only</div>
+        <div class="legend-chip">Open string included</div>
+        <div class="legend-chip">24 frets shown</div>
+      </div>
+
+      <div class="fretboard-shell">
+        <div class="marker-row" id="markerRow"></div>
+        <div class="fretboard" id="fretboard"></div>
+      </div>
+
+      <div class="help">Standard tunings used here: 6-string guitar E A D G B E, 4-string bass E A D G, 5-string bass B E A D G, 7-string guitar B E A D G B E, and 8-string guitar F# B E A D G B E.</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const ENHARMONIC_LABELS = {
+        'C#': 'C#/Db',
+        'D#': 'D#/Eb',
+        'F#': 'F#/Gb',
+        'G#': 'G#/Ab',
+        'A#': 'A#/Bb'
+      };
+      const NATURALS = new Set(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+      const FRET_COUNT = 24;
+      const MARKERS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
+      const DOUBLE_MARKERS = new Set([12, 24]);
+
+      const INSTRUMENTS = [
+        { key: 'guitar6', label: '6 String Guitar', tuning: ['E', 'B', 'G', 'D', 'A', 'E'], family: 'Guitar' },
+        { key: 'bass4', label: '4 String Bass', tuning: ['G', 'D', 'A', 'E'], family: 'Bass' },
+        { key: 'bass5', label: '5 String Bass', tuning: ['G', 'D', 'A', 'E', 'B'], family: 'Bass' },
+        { key: 'guitar7', label: '7 String Guitar', tuning: ['E', 'B', 'G', 'D', 'A', 'E', 'B'], family: 'Guitar' },
+        { key: 'guitar8', label: '8 String Guitar', tuning: ['E', 'B', 'G', 'D', 'A', 'E', 'B', 'F#'], family: 'Guitar' }
+      ];
+
+      let activeInstrument = 'guitar6';
+      let displayMode = 'naturals';
+      let activeNoteFilter = 'all';
+
+      const instrumentGrid = document.getElementById('instrumentGrid');
+      const displayGrid = document.getElementById('displayGrid');
+      const noteFilterGrid = document.getElementById('noteFilterGrid');
+      const summaryBox = document.getElementById('summaryBox');
+      const fretboard = document.getElementById('fretboard');
+      const markerRow = document.getElementById('markerRow');
+      const legendModeChip = document.getElementById('legendModeChip');
+
+      function noteAt(root, fret) {
+        const start = NOTES.indexOf(root);
+        return NOTES[(start + fret) % 12];
+      }
+
+      function getInstrument() {
+        return INSTRUMENTS.find((item) => item.key === activeInstrument);
+      }
+
+      function shouldShowNote(note) {
+        return displayMode === 'all' ? true : NATURALS.has(note);
+      }
+
+      function getDisplayedLabel(note) {
+        if (displayMode === 'all' && ENHARMONIC_LABELS[note]) {
+          return ENHARMONIC_LABELS[note];
+        }
+        return note;
+      }
+
+      function renderButtons() {
+        instrumentGrid.innerHTML = '';
+        INSTRUMENTS.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.textContent = item.label;
+          btn.className = activeInstrument === item.key ? 'active' : '';
+          btn.addEventListener('click', () => {
+            activeInstrument = item.key;
+            renderButtons();
+            renderSummary();
+            renderMarkers();
+            renderFretboard();
+          });
+          instrumentGrid.appendChild(btn);
+        });
+      }
+
+      function renderDisplayButtons() {
+        displayGrid.innerHTML = '';
+        [
+          { key: 'naturals', label: 'Naturals Only' },
+          { key: 'all', label: 'All Notes' }
+        ].forEach((item) => {
+          const btn = document.createElement('button');
+          btn.textContent = item.label;
+          btn.className = displayMode === item.key ? 'active' : '';
+          btn.addEventListener('click', () => {
+            displayMode = item.key;
+            updateLegend();
+            renderDisplayButtons();
+            renderFretboard();
+          });
+          displayGrid.appendChild(btn);
+        });
+      }
+
+      function renderNoteFilterButtons() {
+        noteFilterGrid.innerHTML = '';
+        const filters = ['all', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
+        filters.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.textContent = item === 'all' ? 'Show All' : item;
+          btn.className = activeNoteFilter === item ? 'active' : '';
+          btn.addEventListener('click', () => {
+            activeNoteFilter = item;
+            renderNoteFilterButtons();
+            renderFretboard();
+          });
+          noteFilterGrid.appendChild(btn);
+        });
+      }
+
+      function renderSummary() {
+        const instrument = getInstrument();
+        summaryBox.innerHTML = `
+          <div><strong>Instrument:</strong> ${instrument.label}</div>
+          <div><strong>Family:</strong> ${instrument.family}</div>
+          <div><strong>Tuning:</strong> ${instrument.tuning.join('  •  ')}</div>
+          <div><strong>Range shown:</strong> Open to 24th fret</div>
+        `;
+      }
+
+      function updateLegend() {
+        legendModeChip.textContent = displayMode === 'all' ? 'All notes visible' : 'Natural notes only';
+      }
+
+      function renderMarkers() {
+        markerRow.innerHTML = '';
+        const spacer = document.createElement('div');
+        spacer.className = 'marker-spacer';
+        markerRow.appendChild(spacer);
+
+        for (let fret = 0; fret <= FRET_COUNT; fret += 1) {
+          const cell = document.createElement('div');
+          cell.className = 'marker-cell';
+          if (MARKERS.includes(fret)) {
+            if (DOUBLE_MARKERS.has(fret)) {
+              const wrap = document.createElement('div');
+              wrap.className = 'marker-double-wrap';
+              wrap.innerHTML = '<div class="marker-double"></div><div class="marker-double"></div>';
+              cell.appendChild(wrap);
+            } else {
+              const dot = document.createElement('div');
+              dot.className = 'marker-single';
+              cell.appendChild(dot);
+            }
+          }
+          markerRow.appendChild(cell);
+        }
+      }
+
+      function renderFretboard() {
+        const instrument = getInstrument();
+        fretboard.innerHTML = '';
+
+        const corner = document.createElement('div');
+        corner.className = 'corner';
+        corner.textContent = '';
+        fretboard.appendChild(corner);
+
+        for (let fret = 0; fret <= FRET_COUNT; fret += 1) {
+          const fretNum = document.createElement('div');
+          fretNum.className = 'fret-num' + (fret === 0 ? ' zero' : '') + (fret === FRET_COUNT ? ' last' : '');
+          fretNum.textContent = fret;
+          fretboard.appendChild(fretNum);
+        }
+
+        instrument.tuning.forEach((openNote) => {
+          const label = document.createElement('div');
+          label.className = 'string-label';
+          label.textContent = openNote;
+          fretboard.appendChild(label);
+
+          for (let fret = 0; fret <= FRET_COUNT; fret += 1) {
+            const note = noteAt(openNote, fret);
+            const visible = shouldShowNote(note);
+            const matchesFilter = activeNoteFilter === 'all' || note === activeNoteFilter;
+            const cell = document.createElement('div');
+            cell.className = 'cell' +
+              (fret === 0 ? ' zero' : '') +
+              (fret === FRET_COUNT ? ' last' : '') +
+              (visible ? '' : ' empty') +
+              (visible && activeNoteFilter !== 'all' && !matchesFilter ? ' dimmed' : '');
+
+            const labelText = visible ? getDisplayedLabel(note) : '';
+            const dot = document.createElement('div');
+            dot.className = 'note-dot' +
+              (labelText.length > 2 ? ' long-label' : '') +
+              (visible && matchesFilter && activeNoteFilter !== 'all' ? ' highlighted' : '');
+            dot.textContent = labelText;
+            cell.appendChild(dot);
+            fretboard.appendChild(cell);
+          }
+        });
+      }
+
+      renderButtons();
+      renderDisplayButtons();
+      renderNoteFilterButtons();
+      renderSummary();
+      updateLegend();
+      renderMarkers();
+      renderFretboard();
+    })();
+  </script>
+</body>
+</html>
