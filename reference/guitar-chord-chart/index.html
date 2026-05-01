@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Guitar Chord Reference – Sound Space</title>
+<style>
+:root{
+  --bg:#f5f5f5;--card:#ffffff;--text:#111111;--muted:#666666;
+  --line:#d7d7d7;--line-strong:#9a9a9a;--soft:#f0f0f0;--radius:20px;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);}
+.app{max-width:960px;margin:0 auto;padding:20px;}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 10px 24px rgba(0,0,0,.08);padding:24px;margin-bottom:16px;}
+h1{font-size:28px;margin:0 0 4px;}
+.hdr-sub{font-size:14px;color:var(--muted);margin:0;}
+.section-title{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:20px 0 12px;}
+.section-title:first-of-type{margin-top:16px;}
+.sub-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:4px 0 10px;display:flex;align-items:center;gap:8px;}
+.sub-label .detail{font-weight:400;text-transform:none;letter-spacing:0;font-size:10px;}
+.sub-label::after{content:'';flex:1;height:1px;background:var(--line);}
+.chord-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px;}
+.chord-card{
+  background:#fff;border:1px solid var(--line);border-radius:12px;
+  padding:8px 5px 7px;display:flex;flex-direction:column;align-items:center;
+  min-width:106px;cursor:pointer;
+  transition:border-color .12s, box-shadow .12s, transform .12s;
+}
+.chord-card:hover{
+  border-color:var(--line-strong);
+  box-shadow:0 4px 14px rgba(0,0,0,.10);
+  transform:translateY(-2px);
+}
+.chord-card:active{ transform:translateY(0); }
+.chord-name{font-size:14px;font-weight:700;color:var(--text);text-align:center;line-height:1.1;}
+.chord-sub{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-top:2px;text-align:center;}
+.note-box{background:var(--soft);border-radius:12px;padding:11px 14px;font-size:13px;color:#333;line-height:1.55;margin-bottom:14px;}
+.note-box b{color:var(--text);}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:18px;font-size:12px;color:var(--muted);align-items:center;}
+.leg-item{display:flex;align-items:center;gap:6px;}
+
+/* ── Modal ──────────────────────────────────────────────────────────────── */
+.modal-overlay{
+  display:none;
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.55);
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
+  align-items:center;justify-content:center;
+  z-index:1000;
+  padding:20px;
+}
+.modal-overlay.open{ display:flex; }
+.modal-card{
+  background:var(--card);
+  border-radius:var(--radius);
+  box-shadow:0 24px 64px rgba(0,0,0,.28);
+  padding:32px 36px 28px;
+  display:flex;flex-direction:column;align-items:center;
+  position:relative;
+  max-width:340px;
+  width:100%;
+  animation: popIn .15s ease-out;
+}
+@keyframes popIn{
+  from{ transform:scale(.92); opacity:0; }
+  to{   transform:scale(1);   opacity:1; }
+}
+.modal-close{
+  position:absolute;top:12px;right:12px;
+  background:var(--soft);border:none;border-radius:50%;
+  width:34px;height:34px;font-size:20px;line-height:1;
+  cursor:pointer;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;
+  transition:background .1s,color .1s;
+}
+.modal-close:hover{ background:var(--line);color:var(--text); }
+.modal-chord-name{
+  font-size:34px;font-weight:700;color:var(--text);
+  margin-bottom:6px;text-align:center;line-height:1;
+}
+.modal-chord-sub{
+  font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:14px;text-align:center;
+}
+.modal-diagram svg{
+  width:100%;height:auto;
+  max-width:280px;display:block;
+}
+.modal-hint{
+  margin-top:14px;font-size:11px;color:var(--muted);text-align:center;
+}
+
+@media(max-width:640px){
+  .app{padding:10px;}.card{padding:14px;border-radius:14px;}
+  h1{font-size:22px;}.chord-card{min-width:92px;}.chord-name{font-size:13px;}
+  .modal-card{padding:24px 20px 20px;}
+  .modal-chord-name{font-size:28px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ── Modal ──────────────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modal" role="dialog" aria-modal="true" aria-label="Chord detail">
+  <div class="modal-card" id="modalCard">
+    <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+    <div class="modal-chord-name" id="modalName"></div>
+    <div class="modal-chord-sub"  id="modalSub"></div>
+    <div class="modal-diagram"    id="modalDiagram"></div>
+    <div class="modal-hint">Tap anywhere outside to close</div>
+  </div>
+</div>
+
+<!-- ── Page ───────────────────────────────────────────────────────────────── -->
+<div class="app">
+<div class="card">
+  <h1>Guitar Chord Reference</h1>
+  <p class="hdr-sub">Open chords &nbsp;·&nbsp; Triads &nbsp;·&nbsp; Barre chords &nbsp;·&nbsp; 7th chord shapes</p>
+
+  <div class="section-title" style="margin-top:16px;">Legend</div>
+  <div class="legend" id="legend"></div>
+
+  <div class="section-title">Open Chords</div>
+  <div class="chord-row" id="openRow"></div>
+
+  <div class="section-title">Triads <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:12px;">— strings G · B · high E</span></div>
+  <div class="note-box">All three positions use G, B, and high E strings. The <b>root dot</b> moves string to string across the positions. Slide any shape up or down the neck to change the key.</div>
+  <div id="triadSection"></div>
+
+  <div class="section-title">Barre Chords</div>
+  <div class="note-box">Slide the entire shape to any fret. The <b>root dot</b> gives the chord name.</div>
+  <div id="barreSection"></div>
+
+  <div class="section-title">7th Chord Shapes <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:12px;">— fully moveable, no open strings</span></div>
+  <div class="note-box">
+    <b>Maj7</b> = major 7th &nbsp;·&nbsp; <b>m7</b> = minor 7th &nbsp;·&nbsp; <b>Dom7</b> = dominant 7th &nbsp;·&nbsp; <b>m♭5</b> = half diminished (ø)<br>
+    Shown at the 5th fret as a reference position. Slide to any fret — the <b>root dot</b> string names the chord.
+  </div>
+  <div id="seventhSection"></div>
+
+  <div style="text-align:center;font-size:11px;color:var(--muted);padding-top:20px;border-top:1px solid var(--line);margin-top:8px;letter-spacing:.04em;">
+    Sound Space &nbsp;·&nbsp; The Goat Farm Arts Center &nbsp;·&nbsp; Atlanta, GA
+  </div>
+</div>
+</div>
+
+<script>
+// ── SVG constants — small (card) ─────────────────────────────────────────────
+const GT=22,  FG=17,  NF=5, SL=22,  SG=13,  NS=6;
+const SW = SL + (NS-1)*SG + 8;   // 95
+const SH = GT + NF*FG + 8;        // 115
+
+// ── SVG constants — large (modal, ~3× scale) ─────────────────────────────────
+const LGT=65,  LFG=50,  LNF=5, LSL=55,  LSG=38,  LNS=6;
+const LSW = LSL + (LNS-1)*LSG + 20;  // 265
+const LSH = LGT + LNF*LFG + 20;       // 335
+
+const sx  = (i, s) => s.SL + i * s.SG;
+const dy  = (f, sf, s) => s.GT + (f - sf + 0.5) * s.FG;
+const ly  = (j, s) => s.GT + j * s.FG;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// ── Chord data ───────────────────────────────────────────────────────────────
+const OPEN_CHORDS = [
+  { name:"E",   frets:[0, 2,2,1,0,0] },
+  { name:"Em",  frets:[0, 2,2,0,0,0] },
+  { name:"A",   frets:[-1,0,2,2,2,0] },
+  { name:"Am",  frets:[-1,0,2,2,1,0] },
+  { name:"D",   frets:[-1,-1,0,2,3,2] },
+  { name:"Dm",  frets:[-1,-1,0,2,3,1] },
+  { name:"G",   frets:[3,2,0,0,0,3] },
+  { name:"C",   frets:[-1,3,2,0,1,0] },
+  { name:"B7",  frets:[-1,2,1,2,0,2] },
+  { name:"F",   frets:[1,3,3,2,1,1], barre:{fret:1,from:0,to:5} },
+];
+
+const TRIADS = [
+  { label:"Root on string 1", sub:"High E root · G–B–e strings", chords:[
+    { name:"Major", frets:[-1,-1,-1,6,5,5], root:5 },
+    { name:"Minor", frets:[-1,-1,-1,5,5,5], root:5 },
+  ]},
+  { label:"Root on string 2", sub:"B string root · G–B–e strings", chords:[
+    { name:"Major", frets:[-1,-1,-1,4,5,4], root:4 },
+    { name:"Minor", frets:[-1,-1,-1,4,5,3], root:4 },
+  ]},
+  { label:"Root on string 3", sub:"G string root · G–B–e strings", chords:[
+    { name:"Major", frets:[-1,-1,-1,5,5,3], root:3 },
+    { name:"Minor", frets:[-1,-1,-1,5,4,3], root:3 },
+  ]},
+];
+
+const BARRE_CHORDS = [
+  { name:"Major", sub:"E Shape", frets:[1,3,3,2,1,1], barre:{fret:1,from:0,to:5}, root:0 },
+  { name:"Minor", sub:"E Shape", frets:[1,3,3,1,1,1], barre:{fret:1,from:0,to:5}, root:0 },
+  { name:"Major", sub:"A Shape", frets:[-1,2,4,4,4,2], barre:{fret:2,from:1,to:5}, root:1 },
+  { name:"Minor", sub:"A Shape", frets:[-1,2,4,4,3,2], barre:{fret:2,from:1,to:5}, root:1 },
+];
+
+const n6 = 5;
+const ROW6 = [
+  { name:"Maj7",      frets:[n6,-1,n6+1,n6+1,n6,  -1], root:0, startFret:n6-1 },
+  { name:"m7",        frets:[n6,-1,n6,  n6,  n6,  -1], root:0, startFret:n6-1 },
+  { name:"Dom7",      frets:[n6,-1,n6,  n6+1,n6,  -1], root:0, startFret:n6-1 },
+  { name:"m7\u266d5", frets:[n6,-1,n6,  n6,  n6-1,-1], root:0, startFret:n6-1 },
+];
+
+const n5 = 5;
+const ROW5 = [
+  { name:"Maj7",      frets:[-1,n5,n5+2,n5+1,n5+2,-1], root:1 },
+  { name:"m7",        frets:[-1,n5,n5+2,n5,  n5+1,-1], root:1 },
+  { name:"Dom7",      frets:[-1,n5,n5+2,n5,  n5+2,-1], root:1 },
+  { name:"m7\u266d5", frets:[-1,n5,n5+1,n5,  n5+1,-1], root:1 },
+];
+
+// ── Core diagram drawing — works for both small and large sizes ───────────────
+function drawDiagram(chord, showRoot, dim) {
+  const { frets, barre, root } = chord;
+  const s = dim; // size constants object
+
+  const hasOpen = frets.some(f => f === 0);
+  const nonZero = frets.filter(f => f > 0);
+  const minFret  = nonZero.length ? Math.min(...nonZero) : 1;
+  const sf = chord.startFret !== undefined
+    ? chord.startFret
+    : (hasOpen || minFret === 1 ? 1 : minFret);
+  const showNut = sf === 1;
+
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("width",   s.SW);
+  svg.setAttribute("height",  s.SH);
+  svg.setAttribute("viewBox", `0 0 ${s.SW} ${s.SH}`);
+
+  function add(tag, attrs, text) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    svg.appendChild(el);
+    return el;
+  }
+
+  const dotR   = s.DOT_R;
+  const openR  = s.OPEN_R;
+  const xSize  = s.X_SIZE;
+  const frSize = s.FR_SIZE;
+
+  // X / O above nut
+  frets.forEach((f, i) => {
+    const x = sx(i, s), y = s.GT - s.GT * 0.4;
+    const isRoot = showRoot && i === root;
+    if (f === -1) {
+      add("text", { x, y: y + s.GT*0.14, "text-anchor":"middle",
+                    "font-size":xSize, "font-weight":"600", fill:"#bbb" }, "×");
+    } else if (f === 0) {
+      if (isRoot) {
+        add("circle", { cx:x, cy:y, r:openR, fill:"#fff", stroke:"#111", "stroke-width": s.ROOT_SW });
+        add("circle", { cx:x, cy:y, r:s.ROOT_INNER, fill:"#111" });
+      } else {
+        add("circle", { cx:x, cy:y, r:openR, fill:"none", stroke:"#666", "stroke-width": s.OPEN_SW });
+      }
+    }
+  });
+
+  // Fret position label
+  if (!showNut) {
+    add("text", { x: s.SL - s.SL*0.27, y: ly(0,s) + s.FG*0.5 + s.FG*0.24,
+                  "text-anchor":"end", "font-size":frSize, fill:"#999",
+                  "font-weight":"500" }, `${sf}fr`);
+  }
+
+  // String lines
+  for (let i = 0; i < s.NS; i++) {
+    add("line", { x1:sx(i,s), y1:s.GT, x2:sx(i,s), y2:s.GT+s.NF*s.FG,
+                  stroke:"#ccc", "stroke-width": s.STRING_W });
+  }
+
+  // Fret lines
+  for (let j = 0; j <= s.NF; j++) {
+    add("line", { x1:sx(0,s), y1:ly(j,s), x2:sx(s.NS-1,s), y2:ly(j,s),
+                  stroke: j===0 && showNut ? "#111" : "#ddd",
+                  "stroke-width": j===0 && showNut ? s.NUT_W : s.FRET_W });
+  }
+
+  // Barre
+  if (barre) {
+    const bx = sx(barre.from, s) - s.BARRE_PAD;
+    const bw = sx(barre.to, s) - sx(barre.from, s) + s.BARRE_PAD * 2;
+    const by = dy(barre.fret, sf, s) - s.BARRE_H / 2;
+    add("rect", { x:bx, y:by, width:bw, height:s.BARRE_H, rx:s.BARRE_H/2, fill:"#111" });
+    if (showRoot && root !== undefined && frets[root] === barre.fret) {
+      add("circle", { cx:sx(root,s), cy:dy(barre.fret,sf,s), r:s.BARRE_ROOT_R, fill:"#fff" });
+      add("circle", { cx:sx(root,s), cy:dy(barre.fret,sf,s), r:s.ROOT_INNER, fill:"#111" });
+    }
+  }
+
+  // Finger dots
+  frets.forEach((f, i) => {
+    if (f <= 0) return;
+    if (barre && f === barre.fret && i >= barre.from && i <= barre.to) return;
+    const cx = sx(i, s), cy = dy(f, sf, s);
+    const isRoot = showRoot && i === root;
+    if (isRoot) {
+      add("circle", { cx, cy, r:dotR, fill:"#fff", stroke:"#111", "stroke-width": s.ROOT_SW });
+      add("circle", { cx, cy, r:s.ROOT_INNER, fill:"#111" });
+    } else {
+      add("circle", { cx, cy, r:dotR, fill:"#111" });
+    }
+  });
+
+  return svg;
+}
+
+// ── Size constant objects ─────────────────────────────────────────────────────
+const SMALL = {
+  GT, FG, NF, SL, SG, NS, SW, SH,
+  DOT_R:5.5, OPEN_R:4.5, ROOT_INNER:2, ROOT_SW:"2.5", OPEN_SW:"1.5",
+  NUT_W:"3.5", FRET_W:"0.8", STRING_W:"1.1",
+  BARRE_PAD:4, BARRE_H:10, BARRE_ROOT_R:4,
+  X_SIZE:"9", FR_SIZE:"9",
+};
+const LARGE = {
+  GT:LGT, FG:LFG, NF:LNF, SL:LSL, SG:LSG, NS:LNS, SW:LSW, SH:LSH,
+  DOT_R:15, OPEN_R:13, ROOT_INNER:5, ROOT_SW:"7", OPEN_SW:"4",
+  NUT_W:"10", FRET_W:"2", STRING_W:"3",
+  BARRE_PAD:10, BARRE_H:28, BARRE_ROOT_R:11,
+  X_SIZE:"24", FR_SIZE:"22",
+};
+
+// ── Build a small card ────────────────────────────────────────────────────────
+function buildCard(chord, showRoot) {
+  const card = document.createElement("div");
+  card.className = "chord-card";
+  card.setAttribute("role", "button");
+  card.setAttribute("tabindex", "0");
+  card.setAttribute("aria-label", `${chord.name} chord — tap to enlarge`);
+  card.innerHTML = `<div class="chord-name">${chord.name}</div>` +
+                   (chord.sub ? `<div class="chord-sub">${chord.sub}</div>` : "");
+  card.appendChild(drawDiagram(chord, showRoot, SMALL));
+
+  const open = () => openModal(chord, showRoot);
+  card.addEventListener("click", open);
+  card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  return card;
+}
+
+function buildRow(chords, showRoot) {
+  const row = document.createElement("div");
+  row.className = "chord-row";
+  chords.forEach(c => row.appendChild(buildCard(c, showRoot)));
+  return row;
+}
+
+function buildSubLabel(text, detail) {
+  const d = document.createElement("div");
+  d.className = "sub-label";
+  d.innerHTML = text + (detail ? ` <span class="detail">${detail}</span>` : "");
+  return d;
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+const modal      = document.getElementById("modal");
+const modalCard  = document.getElementById("modalCard");
+const modalName  = document.getElementById("modalName");
+const modalSub   = document.getElementById("modalSub");
+const modalDiag  = document.getElementById("modalDiagram");
+const modalClose = document.getElementById("modalClose");
+
+function openModal(chord, showRoot) {
+  modalName.textContent = chord.name;
+  modalSub.textContent  = chord.sub || "";
+  modalSub.style.display = chord.sub ? "block" : "none";
+  modalDiag.innerHTML = "";
+  modalDiag.appendChild(drawDiagram(chord, showRoot, LARGE));
+  modal.classList.add("open");
+  document.body.style.overflow = "hidden";
+  modalClose.focus();
+}
+
+function closeModal() {
+  modal.classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+modalClose.addEventListener("click", closeModal);
+
+// Click outside modal card to close
+modal.addEventListener("click", e => {
+  if (!modalCard.contains(e.target)) closeModal();
+});
+
+// Escape key to close
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
+});
+
+// ── Legend ────────────────────────────────────────────────────────────────────
+const legendEl = document.getElementById("legend");
+[
+  ["Fretted note",  `<svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5" fill="#111"/></svg>`],
+  ["Root note",     `<svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5" fill="#fff" stroke="#111" stroke-width="2.2"/><circle cx="6.5" cy="6.5" r="1.8" fill="#111"/></svg>`],
+  ["Open string",   `<svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="4.5" fill="none" stroke="#666" stroke-width="1.5"/></svg>`],
+  ["Muted / skip",  `<span style="font-weight:700;color:#bbb;font-size:14px;line-height:1">×</span>`],
+].forEach(([label, icon]) => {
+  const d = document.createElement("div");
+  d.className = "leg-item";
+  d.innerHTML = `${icon}<span>${label}</span>`;
+  legendEl.appendChild(d);
+});
+
+// ── Render sections ───────────────────────────────────────────────────────────
+const openRow = document.getElementById("openRow");
+OPEN_CHORDS.forEach(c => openRow.appendChild(buildCard(c, false)));
+
+const triadSec = document.getElementById("triadSection");
+TRIADS.forEach(g => {
+  triadSec.appendChild(buildSubLabel(g.label, g.sub));
+  triadSec.appendChild(buildRow(g.chords, true));
+});
+
+const barreSec = document.getElementById("barreSection");
+[
+  { sh:"E Shape", dt:"Root on Low E — slide up the neck to name the chord" },
+  { sh:"A Shape", dt:"Root on A string — mute Low E with thumb" },
+].forEach(({ sh, dt }) => {
+  barreSec.appendChild(buildSubLabel(sh, dt));
+  barreSec.appendChild(buildRow(BARRE_CHORDS.filter(c => c.sub === sh), true));
+});
+
+const seventhSec = document.getElementById("seventhSection");
+seventhSec.appendChild(buildSubLabel("6th string root", "Low E string · R – skip – 7th – 3rd – 5th"));
+seventhSec.appendChild(buildRow(ROW6, true));
+seventhSec.appendChild(buildSubLabel("5th string root", "A string · R – 5th – 7th – 3rd"));
+seventhSec.appendChild(buildRow(ROW5, true));
+</script>
+</body>
+</html>
