@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12 Major and Minor Keys Chord Tool</title>
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --card: #ffffff;
+      --text: #111111;
+      --muted: #666666;
+      --line: #dcdcdc;
+      --button: #111111;
+      --button-text: #ffffff;
+      --button-alt: #ececec;
+      --radius: 20px;
+      --soft: #f1f1f1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Avenir Next", "Segoe UI", Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      padding: 22px;
+    }
+
+    h1 {
+      font-size: 34px;
+      line-height: 1.1;
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 180px));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      background: var(--button-alt);
+      color: var(--text);
+    }
+
+    button.active {
+      background: var(--button);
+      color: var(--button-text);
+    }
+
+    .summary {
+      background: var(--soft);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .summary .key-name {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .summary .scale {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 14px 14px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: #fafafa;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .degree,
+    .roman,
+    .chord-name {
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .degree,
+    .roman {
+      font-size: 17px;
+    }
+
+    .chord-name {
+      font-size: 18px;
+    }
+
+    .quality {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .tones {
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .formula {
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      font-size: 14px;
+      color: #444;
+    }
+
+    .legend {
+      margin-top: 16px;
+      background: var(--soft);
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 14px;
+      color: #444;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      .key-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 700px) {
+      .app {
+        padding: 10px;
+      }
+
+      .card {
+        padding: 14px;
+        border-radius: 16px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .mode-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .key-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      button {
+        min-height: 46px;
+        font-size: 14px;
+        padding: 10px 8px;
+      }
+
+      .summary .key-name {
+        font-size: 26px;
+      }
+
+      th, td {
+        padding: 12px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <h1>Major and Minor Key Chord Map</h1>
+      <p class="sub">Choose a key type and a key to see the diatonic seventh chords, Roman numerals, chord qualities, spelled chord tones, and interval formulas.</p>
+
+      <div class="section-title">Choose a Key Type</div>
+      <div class="mode-grid" id="modeGrid"></div>
+
+      <div class="section-title">Choose a Key</div>
+      <div class="key-grid" id="keyGrid"></div>
+
+      <div class="summary">
+        <div class="key-name" id="keyName"></div>
+        <div class="scale" id="scaleText"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Degree</th>
+              <th>Roman Numeral</th>
+              <th>Chord</th>
+              <th>Quality</th>
+              <th>Chord Tones</th>
+              <th>Formula</th>
+            </tr>
+          </thead>
+          <tbody id="chordTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="legend">
+        <strong>Major key pattern:</strong> Imaj7, ii-7, iii-7, IVmaj7, V7, vi-7, viiø7<br>
+        <strong>Natural minor pattern:</strong> i-7, iiø7, IIImaj7, iv-7, v-7, VImaj7, VII7
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const KEY_MODES = [
+        { key: 'major', label: 'Major' },
+        { key: 'minor', label: 'Minor' }
+      ];
+
+      const MAJOR_KEYS = [
+        { key: 'C', scale: ['C', 'D', 'E', 'F', 'G', 'A', 'B'], chords: [['Cmaj7', 'C E G B'], ['Dm7', 'D F A C'], ['Em7', 'E G B D'], ['Fmaj7', 'F A C E'], ['G7', 'G B D F'], ['Am7', 'A C E G'], ['Bm7♭5', 'B D F A']] },
+        { key: 'G', scale: ['G', 'A', 'B', 'C', 'D', 'E', 'F#'], chords: [['Gmaj7', 'G B D F#'], ['Am7', 'A C E G'], ['Bm7', 'B D F# A'], ['Cmaj7', 'C E G B'], ['D7', 'D F# A C'], ['Em7', 'E G B D'], ['F#m7♭5', 'F# A C E']] },
+        { key: 'D', scale: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#'], chords: [['Dmaj7', 'D F# A C#'], ['Em7', 'E G B D'], ['F#m7', 'F# A C# E'], ['Gmaj7', 'G B D F#'], ['A7', 'A C# E G'], ['Bm7', 'B D F# A'], ['C#m7♭5', 'C# E G B']] },
+        { key: 'A', scale: ['A', 'B', 'C#', 'D', 'E', 'F#', 'G#'], chords: [['Amaj7', 'A C# E G#'], ['Bm7', 'B D F# A'], ['C#m7', 'C# E G# B'], ['Dmaj7', 'D F# A C#'], ['E7', 'E G# B D'], ['F#m7', 'F# A C# E'], ['G#m7♭5', 'G# B D F#']] },
+        { key: 'E', scale: ['E', 'F#', 'G#', 'A', 'B', 'C#', 'D#'], chords: [['Emaj7', 'E G# B D#'], ['F#m7', 'F# A C# E'], ['G#m7', 'G# B D# F#'], ['Amaj7', 'A C# E G#'], ['B7', 'B D# F# A'], ['C#m7', 'C# E G# B'], ['D#m7♭5', 'D# F# A C#']] },
+        { key: 'B', scale: ['B', 'C#', 'D#', 'E', 'F#', 'G#', 'A#'], chords: [['Bmaj7', 'B D# F# A#'], ['C#m7', 'C# E G# B'], ['D#m7', 'D# F# A# C#'], ['Emaj7', 'E G# B D#'], ['F#7', 'F# A# C# E'], ['G#m7', 'G# B D# F#'], ['A#m7♭5', 'A# C# E G#']] },
+        { key: 'F', scale: ['F', 'G', 'A', 'Bb', 'C', 'D', 'E'], chords: [['Fmaj7', 'F A C E'], ['Gm7', 'G Bb D F'], ['Am7', 'A C E G'], ['Bbmaj7', 'Bb D F A'], ['C7', 'C E G Bb'], ['Dm7', 'D F A C'], ['Em7♭5', 'E G Bb D']] },
+        { key: 'Bb', scale: ['Bb', 'C', 'D', 'Eb', 'F', 'G', 'A'], chords: [['Bbmaj7', 'Bb D F A'], ['Cm7', 'C Eb G Bb'], ['Dm7', 'D F A C'], ['Ebmaj7', 'Eb G Bb D'], ['F7', 'F A C Eb'], ['Gm7', 'G Bb D F'], ['Am7♭5', 'A C Eb G']] },
+        { key: 'Eb', scale: ['Eb', 'F', 'G', 'Ab', 'Bb', 'C', 'D'], chords: [['Ebmaj7', 'Eb G Bb D'], ['Fm7', 'F Ab C Eb'], ['Gm7', 'G Bb D F'], ['Abmaj7', 'Ab C Eb G'], ['Bb7', 'Bb D F Ab'], ['Cm7', 'C Eb G Bb'], ['Dm7♭5', 'D F Ab C']] },
+        { key: 'Ab', scale: ['Ab', 'Bb', 'C', 'Db', 'Eb', 'F', 'G'], chords: [['Abmaj7', 'Ab C Eb G'], ['Bbm7', 'Bb Db F Ab'], ['Cm7', 'C Eb G Bb'], ['Dbmaj7', 'Db F Ab C'], ['Eb7', 'Eb G Bb Db'], ['Fm7', 'F Ab C Eb'], ['Gm7♭5', 'G Bb Db F']] },
+        { key: 'Db', scale: ['Db', 'Eb', 'F', 'Gb', 'Ab', 'Bb', 'C'], chords: [['Dbmaj7', 'Db F Ab C'], ['Ebm7', 'Eb Gb Bb Db'], ['Fm7', 'F Ab C Eb'], ['Gbmaj7', 'Gb Bb Db F'], ['Ab7', 'Ab C Eb Gb'], ['Bbm7', 'Bb Db F Ab'], ['Cm7♭5', 'C Eb Gb Bb']] },
+        { key: 'Gb', scale: ['Gb', 'Ab', 'Bb', 'Cb', 'Db', 'Eb', 'F'], chords: [['Gbmaj7', 'Gb Bb Db F'], ['Abm7', 'Ab Cb Eb Gb'], ['Bbm7', 'Bb Db F Ab'], ['Cbmaj7', 'Cb Eb Gb Bb'], ['Db7', 'Db F Ab Cb'], ['Ebm7', 'Eb Gb Bb Db'], ['Fm7♭5', 'F Ab Cb Eb']] }
+      ];
+
+      const MINOR_KEYS = [
+        { key: 'A', scale: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], chords: [['Am7', 'A C E G'], ['Bm7♭5', 'B D F A'], ['Cmaj7', 'C E G B'], ['Dm7', 'D F A C'], ['Em7', 'E G B D'], ['Fmaj7', 'F A C E'], ['G7', 'G B D F']] },
+        { key: 'E', scale: ['E', 'F#', 'G', 'A', 'B', 'C', 'D'], chords: [['Em7', 'E G B D'], ['F#m7♭5', 'F# A C E'], ['Gmaj7', 'G B D F#'], ['Am7', 'A C E G'], ['Bm7', 'B D F# A'], ['Cmaj7', 'C E G B'], ['D7', 'D F# A C']] },
+        { key: 'B', scale: ['B', 'C#', 'D', 'E', 'F#', 'G', 'A'], chords: [['Bm7', 'B D F# A'], ['C#m7♭5', 'C# E G B'], ['Dmaj7', 'D F# A C#'], ['Em7', 'E G B D'], ['F#m7', 'F# A C# E'], ['Gmaj7', 'G B D F#'], ['A7', 'A C# E G']] },
+        { key: 'F#', scale: ['F#', 'G#', 'A', 'B', 'C#', 'D', 'E'], chords: [['F#m7', 'F# A C# E'], ['G#m7♭5', 'G# B D F#'], ['Amaj7', 'A C# E G#'], ['Bm7', 'B D F# A'], ['C#m7', 'C# E G# B'], ['Dmaj7', 'D F# A C#'], ['E7', 'E G# B D']] },
+        { key: 'C#', scale: ['C#', 'D#', 'E', 'F#', 'G#', 'A', 'B'], chords: [['C#m7', 'C# E G# B'], ['D#m7♭5', 'D# F# A C#'], ['Emaj7', 'E G# B D#'], ['F#m7', 'F# A C# E'], ['G#m7', 'G# B D# F#'], ['Amaj7', 'A C# E G#'], ['B7', 'B D# F# A']] },
+        { key: 'G#', scale: ['G#', 'A#', 'B', 'C#', 'D#', 'E', 'F#'], chords: [['G#m7', 'G# B D# F#'], ['A#m7♭5', 'A# C# E G#'], ['Bmaj7', 'B D# F# A#'], ['C#m7', 'C# E G# B'], ['D#m7', 'D# F# A# C#'], ['Emaj7', 'E G# B D#'], ['F#7', 'F# A# C# E']] },
+        { key: 'D', scale: ['D', 'E', 'F', 'G', 'A', 'Bb', 'C'], chords: [['Dm7', 'D F A C'], ['Em7♭5', 'E G Bb D'], ['Fmaj7', 'F A C E'], ['Gm7', 'G Bb D F'], ['Am7', 'A C E G'], ['Bbmaj7', 'Bb D F A'], ['C7', 'C E G Bb']] },
+        { key: 'G', scale: ['G', 'A', 'Bb', 'C', 'D', 'Eb', 'F'], chords: [['Gm7', 'G Bb D F'], ['Am7♭5', 'A C Eb G'], ['Bbmaj7', 'Bb D F A'], ['Cm7', 'C Eb G Bb'], ['Dm7', 'D F A C'], ['Ebmaj7', 'Eb G Bb D'], ['F7', 'F A C Eb']] },
+        { key: 'C', scale: ['C', 'D', 'Eb', 'F', 'G', 'Ab', 'Bb'], chords: [['Cm7', 'C Eb G Bb'], ['Dm7♭5', 'D F Ab C'], ['Ebmaj7', 'Eb G Bb D'], ['Fm7', 'F Ab C Eb'], ['Gm7', 'G Bb D F'], ['Abmaj7', 'Ab C Eb G'], ['Bb7', 'Bb D F Ab']] },
+        { key: 'F', scale: ['F', 'G', 'Ab', 'Bb', 'C', 'Db', 'Eb'], chords: [['Fm7', 'F Ab C Eb'], ['Gm7♭5', 'G Bb Db F'], ['Abmaj7', 'Ab C Eb G'], ['Bbm7', 'Bb Db F Ab'], ['Cm7', 'C Eb G Bb'], ['Dbmaj7', 'Db F Ab C'], ['Eb7', 'Eb G Bb Db']] },
+        { key: 'Bb', scale: ['Bb', 'C', 'Db', 'Eb', 'F', 'Gb', 'Ab'], chords: [['Bbm7', 'Bb Db F Ab'], ['Cm7♭5', 'C Eb Gb Bb'], ['Dbmaj7', 'Db F Ab C'], ['Ebm7', 'Eb Gb Bb Db'], ['Fm7', 'F Ab C Eb'], ['Gbmaj7', 'Gb Bb Db F'], ['Ab7', 'Ab C Eb Gb']] },
+        { key: 'Eb', scale: ['Eb', 'F', 'Gb', 'Ab', 'Bb', 'Cb', 'Db'], chords: [['Ebm7', 'Eb Gb Bb Db'], ['Fm7♭5', 'F Ab Cb Eb'], ['Gbmaj7', 'Gb Bb Db F'], ['Abm7', 'Ab Cb Eb Gb'], ['Bbm7', 'Bb Db F Ab'], ['Cbmaj7', 'Cb Eb Gb Bb'], ['Db7', 'Db F Ab Cb']] }
+      ];
+
+      const ROMANS_BY_MODE = {
+        major: ['Imaj7', 'ii-7', 'iii-7', 'IVmaj7', 'V7', 'vi-7', 'viiø7'],
+        minor: ['i-7', 'iiø7', 'IIImaj7', 'iv-7', 'v-7', 'VImaj7', 'VII7']
+      };
+      const QUALITIES_BY_MODE = {
+        major: ['Major 7', 'Minor 7', 'Minor 7', 'Major 7', 'Dominant 7', 'Minor 7', 'Half-Diminished 7'],
+        minor: ['Minor 7', 'Half-Diminished 7', 'Major 7', 'Minor 7', 'Minor 7', 'Major 7', 'Dominant 7']
+      };
+      const FORMULAS_BY_MODE = {
+        major: ['1 3 5 7', '1 ♭3 5 ♭7', '1 ♭3 5 ♭7', '1 3 5 7', '1 3 5 ♭7', '1 ♭3 5 ♭7', '1 ♭3 ♭5 ♭7'],
+        minor: ['1 ♭3 5 ♭7', '1 ♭3 ♭5 ♭7', '1 3 5 7', '1 ♭3 5 ♭7', '1 ♭3 5 ♭7', '1 3 5 7', '1 3 5 ♭7']
+      };
+      const DEGREES = ['1', '2', '3', '4', '5', '6', '7'];
+
+      const modeGrid = document.getElementById('modeGrid');
+      const keyGrid = document.getElementById('keyGrid');
+      const keyName = document.getElementById('keyName');
+      const scaleText = document.getElementById('scaleText');
+      const chordTableBody = document.getElementById('chordTableBody');
+
+      let activeMode = 'major';
+      let activeKey = 'C';
+
+      function getActiveDataset() {
+        return activeMode === 'major' ? MAJOR_KEYS : MINOR_KEYS;
+      }
+
+      function renderModeButtons() {
+        modeGrid.innerHTML = '';
+        KEY_MODES.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.textContent = item.label;
+          btn.className = activeMode === item.key ? 'active' : '';
+          btn.addEventListener('click', () => {
+            activeMode = item.key;
+            activeKey = getActiveDataset()[0].key;
+            renderModeButtons();
+            renderKeyButtons();
+            renderTable();
+          });
+          modeGrid.appendChild(btn);
+        });
+      }
+
+      function renderKeyButtons() {
+        keyGrid.innerHTML = '';
+        getActiveDataset().forEach((item) => {
+          const btn = document.createElement('button');
+          btn.textContent = item.key;
+          btn.className = activeKey === item.key ? 'active' : '';
+          btn.addEventListener('click', () => {
+            activeKey = item.key;
+            renderKeyButtons();
+            renderTable();
+          });
+          keyGrid.appendChild(btn);
+        });
+      }
+
+      function renderTable() {
+        const data = getActiveDataset().find((k) => k.key === activeKey);
+        const modeLabel = activeMode === 'major' ? 'Major' : 'Natural Minor';
+        const romans = ROMANS_BY_MODE[activeMode];
+        const qualities = QUALITIES_BY_MODE[activeMode];
+        const formulas = FORMULAS_BY_MODE[activeMode];
+
+        keyName.textContent = data.key + ' ' + modeLabel;
+        scaleText.textContent = 'Scale: ' + data.scale.join('  •  ');
+        chordTableBody.innerHTML = '';
+
+        data.chords.forEach((chord, index) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><div class="degree">${DEGREES[index]}</div></td>
+            <td><div class="roman">${romans[index]}</div></td>
+            <td><div class="chord-name">${chord[0]}</div></td>
+            <td><div class="quality">${qualities[index]}</div></td>
+            <td><div class="tones">${chord[1]}</div></td>
+            <td><div class="formula">${formulas[index]}</div></td>
+          `;
+          chordTableBody.appendChild(tr);
+        });
+      }
+
+      renderModeButtons();
+      renderKeyButtons();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
