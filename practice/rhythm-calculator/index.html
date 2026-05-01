@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Rhythm Calculator</title>
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --card: #ffffff;
+      --text: #111111;
+      --muted: #666666;
+      --line: #d7d7d7;
+      --line-strong: #9a9a9a;
+      --active: #ececec;
+      --button: #111111;
+      --button-text: #ffffff;
+      --button-alt: #ececec;
+      --radius: 20px;
+      --track: #d8d8d8;
+      --thumb: #111111;
+      --soft: #f0f0f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) 380px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin: 0 0 8px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preset-grid,
+    .bar-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mode-btn,
+    .secondary-btn,
+    .preset-btn,
+    .bar-btn,
+    .toggle-btn,
+    .timesig-btn {
+      background: var(--button-alt);
+      color: var(--text);
+    }
+
+    .mode-btn.active,
+    .primary-btn,
+    .preset-btn.active,
+    .bar-btn.active,
+    .toggle-btn.active,
+    .timesig-btn.active {
+      background: var(--button);
+      color: var(--button-text);
+    }
+
+    .triple-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .section-label {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .value-label {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .slider-wrap { margin-bottom: 18px; }
+
+    input[type="range"] {
+      width: 100%;
+      height: 24px;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      background: var(--track);
+      border-radius: 999px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--thumb);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+      margin-top: -8px;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      background: var(--track);
+      border-radius: 999px;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--thumb);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+    }
+
+    /* Beat label row — columns driven by JS via CSS custom property */
+    .beat-labels {
+      display: grid;
+      grid-template-columns: var(--beat-label-cols, repeat(4, 1fr));
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 0;
+    }
+
+    .beat-label {
+      padding: 0 0 10px 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .beat-label:not(:last-child) {
+      border-right: 1px solid var(--line);
+    }
+
+    .grid-shell {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #fff;
+      margin-bottom: 14px;
+    }
+
+    /* Grid rows — columns also driven by JS */
+    .grid-label-row,
+    .grid-row {
+      display: grid;
+      grid-template-columns: var(--grid-cols, repeat(16, minmax(42px, 1fr)));
+    }
+
+    .grid-label-cell,
+    .grid-cell {
+      border-right: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .grid-label-cell {
+      height: 44px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      padding: 0;
+      line-height: 1;
+    }
+
+    .grid-label-cell span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      transform: translateY(1px);
+    }
+
+    .grid-cell {
+      min-height: 92px;
+      background: #fff;
+      transition: background 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+      position: relative;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1;
+      user-select: none;
+      border-radius: 0;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    .grid-cell:hover { background: #fafafa; }
+    .grid-cell.strong-beat { background: #f5f0e8; }
+    .grid-cell.strong-beat:hover { background: #ede8e0; }
+    .grid-cell.active { background: var(--active); }
+    .grid-cell.active.strong-beat { background: var(--active); }
+    .grid-cell.playing {
+      box-shadow: inset 0 0 0 3px #111111;
+      transform: scale(0.98);
+    }
+
+    .grid-label-cell.beat-end,
+    .grid-cell.beat-end {
+      border-right: 2px solid var(--line-strong);
+    }
+
+    .grid-label-cell:last-child,
+    .grid-cell:last-child { border-right: 0; }
+
+    .status-box,
+    .lesson-box {
+      background: var(--soft);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 14px;
+      color: #333333;
+      line-height: 1.6;
+    }
+
+    .status-box strong,
+    .lesson-box strong { color: #111111; }
+
+    .helper-text {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Time sig badge shown in status */
+    .timesig-badge {
+      font-weight: 700;
+      color: #111111;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .preset-grid,
+      .bar-grid,
+      .triple-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ── Tablet (max 700px) ───────────────────────────────────────────────── */
+    @media (max-width: 700px) {
+      .app { padding: 8px; }
+      .card { padding: 12px; border-radius: 14px; }
+      h1 { font-size: 22px; margin-bottom: 6px; }
+      .section-title { font-size: 11px; margin-bottom: 8px; }
+      .layout { grid-template-columns: 1fr; gap: 12px; }
+      .row { gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+      .preset-grid,
+      .bar-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .triple-grid { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+      button { min-height: 44px; font-size: 14px; padding: 10px 12px; }
+      /* Mode buttons: allow wrapping so long labels don't overflow */
+      .mode-btn { padding: 10px 10px; font-size: 13px; white-space: normal; text-align: center; }
+      .timesig-btn { padding: 10px 14px; font-size: 15px; font-weight: 700; }
+      /* Grid: no horizontal scroll — scale to fit screen width */
+      .grid-shell { overflow: hidden; margin-bottom: 12px; }
+      .grid-label-row,
+      .grid-row { min-width: 0; width: 100%; }
+      /* Cells shrink to fit — no fixed min-height on mobile */
+      .grid-label-cell { height: 32px; font-size: 11px; }
+      .grid-cell { min-height: 54px; font-size: 22px; }
+      .beat-labels { overflow: hidden; }
+      .beat-label { padding: 0 0 6px 4px; font-size: 11px; }
+      .slider-wrap { margin-bottom: 14px; }
+      .section-label,
+      .value-label,
+      .status-box,
+      .lesson-box { font-size: 13px; }
+      .helper-text { font-size: 11px; }
+      /* Larger slider thumbs for easier grabbing on touch */
+      input[type="range"]::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -10px; }
+      input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; }
+    }
+
+    /* ── Phone (max 430px — iPhone 14 Pro and smaller) ───────────────────── */
+    @media (max-width: 430px) {
+      .app { padding: 6px; }
+      .card { padding: 10px; border-radius: 12px; }
+      h1 { font-size: 20px; }
+      /* Time sig buttons: spread evenly, larger tap target */
+      #timeSigButtons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .timesig-btn { width: 100%; font-size: 16px; min-height: 48px; }
+      /* Mode buttons: 2-column grid so they never overflow */
+      #modeButtons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .mode-btn { width: 100%; font-size: 12px; min-height: 44px; padding: 8px 6px; }
+      /* Presets: single column on smallest phones */
+      .preset-grid { grid-template-columns: 1fr; }
+      /* Play/Clear/Reset: keep 3-column but allow text wrap */
+      .triple-grid { gap: 6px; }
+      .triple-grid button { font-size: 13px; min-height: 48px; padding: 10px 6px; }
+      /* Grid cells: short and tappable */
+      .grid-label-cell { height: 28px; font-size: 10px; }
+      .grid-cell { min-height: 52px; font-size: 20px; }
+      /* Status box: tighten line height */
+      .status-box { font-size: 12px; line-height: 1.5; padding: 10px; }
+      .lesson-box { font-size: 12px; padding: 10px; }
+      /* Sliders: bigger touch area */
+      input[type="range"] { height: 32px; }
+    }
+
+    /* ── Sticky Play bar — always reachable on mobile ────────────────────── */
+    @media (max-width: 700px) {
+      .sticky-play {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(255,255,255,0.96);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+        box-shadow: 0 -2px 12px rgba(0,0,0,0.10);
+        z-index: 100;
+        display: flex;
+        gap: 8px;
+      }
+      .sticky-play button { flex: 1; min-height: 48px; font-size: 15px; }
+      /* Add bottom padding to app so content isn't hidden behind sticky bar */
+      .app { padding-bottom: 90px; }
+    }
+    @media (min-width: 701px) {
+      .sticky-play { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="layout">
+      <div class="card">
+        <h1>Rhythm Calculator</h1>
+
+        <!-- Time Signature -->
+        <div class="section-title">Time Signature</div>
+        <div class="row" id="timeSigButtons"></div>
+
+        <div class="section-title">Metronome Division</div>
+        <div class="row" id="modeButtons"></div>
+
+        <div class="section-title">Quick Presets</div>
+        <div class="preset-grid" id="presetButtons"></div>
+
+        <div class="section-title">Bars</div>
+        <div class="row">
+          <button class="toggle-btn" id="barToggleBtn">1 Bar</button>
+        </div>
+
+        <div class="section-title" id="barEditorTitle" style="display:none;">2-Bar Editor</div>
+        <div class="bar-grid" id="barGrid" style="display:none;">
+          <button class="bar-btn active" id="bar1Btn">Editing Bar 1</button>
+          <button class="bar-btn" id="bar2Btn">Editing Bar 2</button>
+        </div>
+
+        <div class="beat-labels" id="beatLabels"></div>
+
+        <div class="grid-shell">
+          <div class="grid-label-row" id="labelRow"></div>
+          <div class="grid-row" id="gridRow"></div>
+        </div>
+
+        <div class="lesson-box" id="lessonBox"></div>
+      </div>
+
+      <div class="card">
+        <div class="slider-wrap">
+          <div class="section-label">Tempo</div>
+          <div class="value-label"><span>Tempo (BPM)</span><span id="tempoValue">80</span></div>
+          <input id="tempoSlider" type="range" min="40" max="220" step="1" value="80" />
+        </div>
+
+        <div class="slider-wrap">
+          <div class="section-label">Metronome</div>
+          <div class="value-label"><span>Metronome Volume</span><span id="woodVolValue">1.00</span></div>
+          <input id="woodVolSlider" type="range" min="0" max="2" step="0.01" value="1" />
+        </div>
+
+        <div class="slider-wrap">
+          <div class="section-label">Accent</div>
+          <div class="value-label"><span>Accent Volume</span><span id="cowVolValue">1.00</span></div>
+          <input id="cowVolSlider" type="range" min="0" max="2" step="0.01" value="1" />
+        </div>
+
+        <div class="slider-wrap">
+          <div class="section-label">Swing</div>
+          <div class="value-label"><span>Swing Feel</span><span id="swingValue">0%</span></div>
+          <input id="swingSlider" type="range" min="0" max="100" step="1" value="0" />
+          <div class="helper-text" id="swingHelper">Swing affects the metronome feel in straight 1/8 and 1/16 modes.</div>
+        </div>
+
+        <div class="triple-grid" style="margin-bottom:16px;">
+          <button class="primary-btn" id="playBtn">Play</button>
+          <button class="secondary-btn" id="clearBtn">Clear Bar</button>
+          <button class="secondary-btn" id="resetBtn">Reset All</button>
+        </div>
+
+        <div class="status-box">
+          <div><strong>Time signature:</strong> <span id="timeSigStatus" class="timesig-badge">4/4</span></div>
+          <div><strong>Metronome mode:</strong> <span id="modeValue">1/4</span></div>
+          <div><strong>Active accents:</strong> <span id="activeCount">0</span></div>
+          <div><strong>Swing active:</strong> <span id="swingStatus">No</span></div>
+          <div><strong>Loop length:</strong> <span id="barStatus">1 Bar</span></div>
+          <div><strong>Editing:</strong> <span id="editBarStatus">Bar 1</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ─── Time signature definitions ───────────────────────────────────────────
+      const TIME_SIGS = {
+        "4/4": {
+          slots: 16,
+          beatsPerBar: 4,
+          slotsPerBeat: 4,
+          beatUnit: "quarter",
+          subdivLabels: ["1","E","&","A","2","E","&","A","3","E","&","A","4","E","&","A"],
+          beatLabels: ["Beat 1","Beat 2","Beat 3","Beat 4"]
+        },
+        "3/4": {
+          resolutions: {
+            simple: {
+              slots: 3,
+              beatsPerBar: 3,
+              slotsPerBeat: 1,
+              subdivLabels: ["1","2","3"],
+              beatLabels: ["Beat 1","Beat 2","Beat 3"],
+              strongBeats: [0]
+            },
+            full: {
+              slots: 12,
+              beatsPerBar: 3,
+              slotsPerBeat: 4,
+              subdivLabels: ["1","E","&","A","2","E","&","A","3","E","&","A"],
+              beatLabels: ["Beat 1","Beat 2","Beat 3"],
+              strongBeats: [0, 4, 8]
+            }
+          },
+          beatUnit: "quarter"
+        },
+        "6/8": {
+          slots: 6,
+          beatsPerBar: 2,
+          slotsPerBeat: 3,
+          beatUnit: "dottedQuarter",
+          subdivLabels: ["1","2","3","4","5","6"],
+          beatLabels: ["1 – 2 – 3","4 – 5 – 6"],
+          strongBeats: [0, 3]
+        }
+      };
+
+      const MODES_BY_SIG = {
+        "4/4": [
+          { key: "quarter",          label: "1/4" },
+          { key: "quarterTriplet",   label: "1/4 Triplet" },
+          { key: "eighth",           label: "1/8" },
+          { key: "eighthTriplet",    label: "1/8 Triplet" },
+          { key: "sixteenth",        label: "1/16" },
+          { key: "sixteenthTriplet", label: "1/16 Triplet" }
+        ],
+        "3/4": [
+          { key: "quarter",          label: "1/4" },
+          { key: "eighth",           label: "1/8" },
+          { key: "eighthTriplet",    label: "1/8 Triplet" },
+          { key: "sixteenth",        label: "1/16" },
+          { key: "sixteenthTriplet", label: "1/16 Triplet" }
+        ],
+        "6/8": [
+          { key: "eighth",           label: "1/8 (Eighth)" },
+          { key: "sixteenth",        label: "1/16 (Sixteenth)" }
+        ]
+      };
+
+      const PRESETS_BY_SIG = {
+        "4/4": [
+          { key: "straight8",  label: "Straight 8ths",    patterns: [[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]] },
+          { key: "offbeat",    label: "Offbeat Accents",  patterns: [[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]] },
+          { key: "funk",       label: "Funk Starter",     patterns: [[1,0,0,1,0,1,0,0,1,0,0,1,1,0,1,0],[1,0,0,1,0,1,0,0,1,0,0,1,1,0,1,0]] },
+          { key: "claveish",   label: "Clave-ish",        patterns: [[1,0,0,1,0,0,1,0,0,0,1,0,1,0,0,0],[0,0,1,0,1,0,0,0,0,1,0,0,1,0,0,0]], twoBar: true }
+        ],
+        "3/4": [
+          { key: "waltz",      label: "Waltz (Beat 1)",   resolution: "simple", patterns: [[1,0,0],[1,0,0]] },
+          { key: "waltz123",   label: "Waltz (1–2–3)",    resolution: "simple", patterns: [[1,1,1],[1,1,1]] },
+          { key: "offbeat34",  label: "Offbeat 8ths",     resolution: "full",   patterns: [[0,0,1,0,0,0,1,0,0,0,1,0],[0,0,1,0,0,0,1,0,0,0,1,0]] },
+          { key: "hemiola",    label: "Hemiola Feel",     resolution: "full",   patterns: [[1,0,0,0,1,0,0,0,1,0,0,0],[0,1,0,0,0,1,0,0,0,1,0,0]], twoBar: true }
+        ],
+        "6/8": [
+          { key: "compound",   label: "Compound Pulse",   patterns: [[1,0,0,1,0,0],[1,0,0,1,0,0]] },
+          { key: "all8ths",    label: "All 8th Notes",    patterns: [[1,1,1,1,1,1],[1,1,1,1,1,1]] },
+          { key: "off68",      label: "Offbeat 8ths",     patterns: [[0,1,1,0,1,1],[0,1,1,0,1,1]] },
+          { key: "thirds68",   label: "Beat + Third",     patterns: [[1,0,1,1,0,1],[1,0,1,1,0,1]] }
+        ]
+      };
+
+      const PRACTICE_PROMPTS = [
+        "Start with the metronome on the primary beat division. Clap the pattern before you try to play it.",
+        "Mute the accent volume and see if you can keep the pattern steady on your own.",
+        "Say the counts out loud while the loop plays. Keep your voice locked to the pulse.",
+        "Play the rhythm on one note only so you can focus entirely on time.",
+        "Set the tempo slower than you want and make every attack feel deliberate.",
+        "Use only downstrokes and make the groove feel relaxed.",
+        "Clap the accents first, then transfer the same rhythm to your instrument.",
+        "Try the pattern with the metronome on a finer subdivision, then switch back.",
+        "Accent only beat 2 and beat 4 with your body while the loop runs.",
+        "Loop this for two minutes without stopping and listen for any rushing.",
+        "Play the rhythm softer than usual. Quiet playing reveals timing problems fast.",
+        "Tap your foot on the primary beat while you perform the accent pattern.",
+        "Count just the big beats out loud while you let the grid handle the subdivisions.",
+        "Turn on swing and listen to how the same accent pattern feels different.",
+        "Try the pattern at a tempo that feels almost too slow, then make it groove anyway.",
+        "Switch to 2-bar mode and make bar 2 answer bar 1 like a conversation.",
+        "Leave one hand free and conduct the beat while you play with the other.",
+        "Play the accents staccato first, then legato, without losing the pulse.",
+        "Set a timer for three minutes and see if you can stay completely even the whole time.",
+        "Use the metronome quietly and rely more on your internal time.",
+        "Start on your instrument, then pause and clap the same rhythm perfectly.",
+        "Try removing one accent and decide whether the groove feels stronger or weaker.",
+        "Keep your shoulders loose while you play. Tension usually shows up in the time feel.",
+        "Play along once, then sing the accents while the metronome keeps going.",
+        "Create a call-and-response by making bar 1 simple and bar 2 busier.",
+        "Try a tempo jump of 10 BPM and see if the groove still feels controlled.",
+        "Set the metronome to a finer division and aim for clean, even subdivision awareness.",
+        "Use just one string, one fret, or one drum surface so the rhythm stays the main focus.",
+        "Make the accents louder than everything else, then reverse it and keep them subtle.",
+        "Close your eyes for one repetition and see if the pulse stays steady.",
+        "If the pattern feels hard, simplify it to two accents and build back up.",
+        "Breathe on beat 1 of each bar. It helps many students stop rushing.",
+        "Imagine you are accompanying another musician. Make your timing dependable.",
+        "Make bar 2 the exact inverse of bar 1 and compare the feel.",
+        "Try clapping the rhythm while stepping quarter notes around the room.",
+        "Play the loop until the metronome starts to feel like background instead of guidance.",
+        "Keep the same accents but switch metronome divisions and notice what changes.",
+        "Practice entering on beat 2 instead of beat 1 to strengthen internal counting.",
+        "Record yourself with the loop and listen back for consistency.",
+        "Try one full minute with no extra body movement except a steady foot tap.",
+        "Make a simple one-bar rhythm, then develop it into a two-bar phrase.",
+        "Push the tempo slightly faster only after the groove feels easy and controlled.",
+        "Play with exaggerated dynamics but keep the timing absolutely even.",
+        "Use the preset as a starting point, then change only one box and listen closely.",
+        "Finish by returning to the primary beat and see whether your internal subdivision improved."
+      ];
+
+      const EPSILON_GAIN = 0.0001;
+      const LOOKAHEAD = 0.12;
+      const SCHEDULER_MS = 25;
+
+      // ─── State ────────────────────────────────────────────────────────────────
+      let timeSig = "4/4";
+      let patterns = [new Array(16).fill(false), new Array(16).fill(false)];
+      let currentStep = null;
+      let isPlaying = false;
+      let mode = "quarter";
+      let tempo = 80;
+      let woodVol = 1;
+      let cowVol = 1;
+      let swingAmount = 0;
+      let audioContext = null;
+      let schedulerId = null;
+      let measureStartTime = 0;
+      let loopIndex = 0;
+      let loopEvents = [];
+      let visualTimeouts = [];
+      let restartDebounceId = null;
+      let barCount = 1;
+      let editBar = 0;
+      let playbackBar = 0;
+      let currentPrompt = PRACTICE_PROMPTS[Math.floor(Math.random() * PRACTICE_PROMPTS.length)];
+
+      // ─── DOM refs ─────────────────────────────────────────────────────────────
+      const tempoSlider    = document.getElementById("tempoSlider");
+      const woodVolSlider  = document.getElementById("woodVolSlider");
+      const cowVolSlider   = document.getElementById("cowVolSlider");
+      const swingSlider    = document.getElementById("swingSlider");
+      const tempoValue     = document.getElementById("tempoValue");
+      const woodVolValue   = document.getElementById("woodVolValue");
+      const cowVolValue    = document.getElementById("cowVolValue");
+      const swingValue     = document.getElementById("swingValue");
+      const swingStatus    = document.getElementById("swingStatus");
+      const swingHelper    = document.getElementById("swingHelper");
+      const activeCount    = document.getElementById("activeCount");
+      const modeValue      = document.getElementById("modeValue");
+      const timeSigStatus  = document.getElementById("timeSigStatus");
+      const playBtn        = document.getElementById("playBtn");
+      const clearBtn       = document.getElementById("clearBtn");
+      const resetBtn       = document.getElementById("resetBtn");
+      const labelRow       = document.getElementById("labelRow");
+      const gridRow        = document.getElementById("gridRow");
+      const beatLabels     = document.getElementById("beatLabels");
+      const modeButtons    = document.getElementById("modeButtons");
+      const presetButtons  = document.getElementById("presetButtons");
+      const barToggleBtn   = document.getElementById("barToggleBtn");
+      const barEditorTitle = document.getElementById("barEditorTitle");
+      const barGrid        = document.getElementById("barGrid");
+      const bar1Btn        = document.getElementById("bar1Btn");
+      const bar2Btn        = document.getElementById("bar2Btn");
+      const barStatus      = document.getElementById("barStatus");
+      const editBarStatus  = document.getElementById("editBarStatus");
+      const lessonBox      = document.getElementById("lessonBox");
+      const timeSigButtons = document.getElementById("timeSigButtons");
+
+      // ─── Helpers ──────────────────────────────────────────────────────────────
+      function clampVolume(value) {
+        const num = Number(value);
+        if (!Number.isFinite(num)) return 1;
+        return Math.max(0, Math.min(2, num));
+      }
+
+      function allowsSwing(selectedMode) {
+        return selectedMode === "eighth" || selectedMode === "sixteenth";
+      }
+
+      function getSig() {
+        const sig = TIME_SIGS[timeSig];
+        if (sig.resolutions) {
+          const res = mode === "quarter" ? "simple" : "full";
+          return Object.assign({}, sig.resolutions[res], { beatUnit: sig.beatUnit, resolutions: sig.resolutions });
+        }
+        return sig;
+      }
+
+      function getSlots() { return getSig().slots; }
+
+      function get34Resolution(m) {
+        return m === "quarter" ? "simple" : "full";
+      }
+
+      function secondsPerBeat() {
+        const spq = 60 / tempo;
+        return getSig().beatUnit === "dottedQuarter" ? spq * 1.5 : spq;
+      }
+
+      function barDuration() {
+        return getSig().beatsPerBar * secondsPerBeat();
+      }
+
+      function clearVisualTimeouts() {
+        visualTimeouts.forEach((id) => window.clearTimeout(id));
+        visualTimeouts = [];
+      }
+
+      function getTotalActiveCount() {
+        const first = patterns[0].filter(Boolean).length;
+        const second = barCount === 2 ? patterns[1].filter(Boolean).length : 0;
+        return first + second;
+      }
+
+      function getEditPattern() { return patterns[editBar]; }
+
+      // ─── Audio ────────────────────────────────────────────────────────────────
+      function getContext() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) throw new Error("Web Audio is not supported in this browser.");
+        if (!audioContext || audioContext.state === "closed") audioContext = new Ctx();
+        if (audioContext.state === "suspended") return audioContext.resume().then(() => audioContext);
+        return Promise.resolve(audioContext);
+      }
+
+      function primeSafariAudio(ctx) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(EPSILON_GAIN, ctx.currentTime);
+        osc.frequency.setValueAtTime(440, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.01);
+      }
+
+      function playWoodblock(when, volume, louder) {
+        const vol = clampVolume(volume);
+        if (vol <= 0 || !audioContext) return;
+        const ctx = audioContext;
+        const osc = ctx.createOscillator();
+        const noiseBuffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * 0.03)), ctx.sampleRate);
+        const noiseData = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const bandpass = ctx.createBiquadFilter();
+        bandpass.type = "bandpass";
+        bandpass.frequency.value = louder ? 2000 : 1600;
+        bandpass.Q.value = 3;
+        const gain = ctx.createGain();
+        const peakGain = (louder ? 0.72 : 0.55) * vol;
+        gain.gain.setValueAtTime(EPSILON_GAIN, when);
+        gain.gain.exponentialRampToValueAtTime(Math.max(EPSILON_GAIN, peakGain), when + 0.002);
+        gain.gain.exponentialRampToValueAtTime(EPSILON_GAIN, when + 0.06);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(louder ? 1300 : 1000, when);
+        osc.frequency.exponentialRampToValueAtTime(louder ? 800 : 650, when + 0.05);
+        osc.connect(bandpass); noise.connect(bandpass);
+        bandpass.connect(gain); gain.connect(ctx.destination);
+        osc.start(when); noise.start(when);
+        osc.stop(when + 0.06); noise.stop(when + 0.03);
+      }
+
+      function playCowbell(when, volume) {
+        const vol = clampVolume(volume);
+        if (vol <= 0 || !audioContext) return;
+        const ctx = audioContext;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const highpass = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc1.type = "square"; osc2.type = "square";
+        osc1.frequency.setValueAtTime(800, when);
+        osc2.frequency.setValueAtTime(540, when);
+        highpass.type = "highpass"; highpass.frequency.value = 500;
+        const peakGain = 0.35 * vol;
+        gain.gain.setValueAtTime(EPSILON_GAIN, when);
+        gain.gain.exponentialRampToValueAtTime(Math.max(EPSILON_GAIN, peakGain), when + 0.001);
+        gain.gain.exponentialRampToValueAtTime(EPSILON_GAIN, when + 0.1);
+        osc1.connect(highpass); osc2.connect(highpass);
+        highpass.connect(gain); gain.connect(ctx.destination);
+        osc1.start(when); osc2.start(when);
+        osc1.stop(when + 0.1); osc2.stop(when + 0.1);
+      }
+
+      // ─── Event building ───────────────────────────────────────────────────────
+      function slotToOffset(slotIndex) {
+        const sig = getSig();
+        const slotDuration = barDuration() / sig.slots;
+        return slotIndex * slotDuration;
+      }
+
+      function buildAccentEvents() {
+        const events = [];
+        for (let bar = 0; bar < barCount; bar++) {
+          const barOffset = bar * barDuration();
+          for (let i = 0; i < getSlots(); i++) {
+            if (!patterns[bar][i]) continue;
+            events.push({ type: "accent", offset: barOffset + slotToOffset(i), gridIndex: i, barIndex: bar });
+          }
+        }
+        return events;
+      }
+
+      function buildMetronomeEvents() {
+        const sig = getSig();
+        const spBeat = secondsPerBeat();
+        const spq    = 60 / tempo;
+        const spEighth = spq / 2;
+        const events = [];
+        const add = (offset, gridIndex, barIndex) => {
+          events.push({ type: "metronome", offset, gridIndex, barIndex, louder: gridIndex % sig.slotsPerBeat === 0 });
+        };
+
+        const nearestSlot = (offsetInBar) => Math.min(sig.slots - 1, Math.round((offsetInBar / barDuration()) * sig.slots));
+
+        const swing = allowsSwing(mode) ? swingAmount : 0;
+
+        if (timeSig === "6/8") {
+          for (let bar = 0; bar < barCount; bar++) {
+            const barOffset = bar * barDuration();
+
+            if (mode === "eighth") {
+              for (let s = 0; s < 6; s++) {
+                add(barOffset + s * spEighth, s, bar);
+              }
+            } else if (mode === "eighthTriplet") {
+              for (let s = 0; s < 18; s++) {
+                const off = barOffset + s * (spEighth / 3);
+                add(off, nearestSlot(off - barOffset), bar);
+              }
+            } else if (mode === "sixteenth") {
+              for (let s = 0; s < 12; s++) {
+                const off = barOffset + s * (spEighth / 2);
+                add(off, Math.min(5, Math.floor(s / 2)), bar);
+              }
+            }
+          }
+          return events;
+        }
+
+        for (let bar = 0; bar < barCount; bar++) {
+          const barOffset = bar * barDuration();
+
+          if (mode === "quarter") {
+            for (let beat = 0; beat < sig.beatsPerBar; beat++) {
+              const off = barOffset + beat * spBeat;
+              add(off, beat * sig.slotsPerBeat, bar);
+            }
+            continue;
+          }
+
+          if (mode === "quarterTriplet") {
+            const triDur = spBeat * 2 / 3;
+            const totalTriplets = sig.beatsPerBar * 3;
+            for (let t = 0; t < totalTriplets; t++) {
+              const off = barOffset + t * triDur;
+              add(off, nearestSlot(off - barOffset), bar);
+            }
+            continue;
+          }
+
+          if (mode === "eighth") {
+            for (let beat = 0; beat < sig.beatsPerBar; beat++) {
+              const beatStart = barOffset + beat * spBeat;
+              const longPart = spBeat * (0.5 + swing / 6);
+              add(beatStart,            nearestSlot(beatStart - barOffset), bar);
+              add(beatStart + longPart, nearestSlot(beatStart + longPart - barOffset), bar);
+            }
+            continue;
+          }
+
+          if (mode === "eighthTriplet") {
+            for (let beat = 0; beat < sig.beatsPerBar; beat++) {
+              for (let t = 0; t < 3; t++) {
+                const off = barOffset + beat * spBeat + t * (spBeat / 3);
+                add(off, nearestSlot(off - barOffset), bar);
+              }
+            }
+            continue;
+          }
+
+          if (mode === "sixteenth") {
+            for (let beat = 0; beat < sig.beatsPerBar; beat++) {
+              const beatStart = barOffset + beat * spBeat;
+              const pairLen   = spBeat / 2;
+              const longPart  = pairLen * (0.5 + swing / 6);
+              [beatStart, beatStart + longPart, beatStart + pairLen, beatStart + pairLen + longPart]
+                .forEach((off) => add(off, nearestSlot(off - barOffset), bar));
+            }
+            continue;
+          }
+
+          if (mode === "sixteenthTriplet") {
+            for (let beat = 0; beat < sig.beatsPerBar; beat++) {
+              for (let t = 0; t < 6; t++) {
+                const off = barOffset + beat * spBeat + t * (spBeat / 6);
+                add(off, nearestSlot(off - barOffset), bar);
+              }
+            }
+          }
+        }
+        return events;
+      }
+
+      function buildLoopEvents() {
+        const accents   = buildAccentEvents();
+        const metronome = buildMetronomeEvents();
+        return metronome.concat(accents).sort((a, b) => a.offset - b.offset || (a.type === "metronome" ? -1 : 1));
+      }
+
+      function getLoopDuration() { return barCount * barDuration(); }
+
+      // ─── Playback ─────────────────────────────────────────────────────────────
+      function stopPlayback() {
+        if (schedulerId !== null) { window.clearInterval(schedulerId); schedulerId = null; }
+        if (restartDebounceId !== null) { window.clearTimeout(restartDebounceId); restartDebounceId = null; }
+        clearVisualTimeouts();
+        isPlaying = false;
+        currentStep = null;
+        playbackBar = 0;
+        playBtn.textContent = "Play";
+        renderGrid();
+      }
+
+      function schedule() {
+        if (!audioContext || loopEvents.length === 0) return;
+        while (loopIndex < loopEvents.length && measureStartTime + loopEvents[loopIndex].offset < audioContext.currentTime + LOOKAHEAD) {
+          const event = loopEvents[loopIndex];
+          const when = measureStartTime + event.offset;
+          if (event.type === "metronome") playWoodblock(when, woodVol, event.louder);
+          else playCowbell(when, cowVol);
+          const delay = Math.max(0, (when - audioContext.currentTime) * 1000);
+          const timeoutId = window.setTimeout(() => {
+            currentStep = event.gridIndex;
+            playbackBar = event.barIndex || 0;
+            renderGrid();
+          }, delay);
+          visualTimeouts.push(timeoutId);
+          loopIndex++;
+        }
+        if (loopIndex >= loopEvents.length) {
+          measureStartTime += getLoopDuration();
+          loopIndex = 0;
+        }
+      }
+
+      function startPlayback() {
+        return getContext().then((ctx) => {
+          if (schedulerId !== null) window.clearInterval(schedulerId);
+          if (restartDebounceId !== null) { window.clearTimeout(restartDebounceId); restartDebounceId = null; }
+          const warmup = ctx.createGain();
+          warmup.gain.setValueAtTime(EPSILON_GAIN, ctx.currentTime);
+          warmup.connect(ctx.destination);
+          clearVisualTimeouts();
+          isPlaying = true;
+          playBtn.textContent = "Stop";
+          loopEvents = buildLoopEvents();
+          measureStartTime = ctx.currentTime + 0.05;
+          loopIndex = 0;
+          schedule();
+          schedulerId = window.setInterval(schedule, SCHEDULER_MS);
+        });
+      }
+
+      function restartPlaybackForTimingChange() {
+        if (!isPlaying) return;
+        if (restartDebounceId !== null) window.clearTimeout(restartDebounceId);
+        restartDebounceId = window.setTimeout(() => {
+          restartDebounceId = null;
+          if (isPlaying) startPlayback();
+        }, 180);
+      }
+
+      // ─── UI renders ───────────────────────────────────────────────────────────
+      function updateSwingUI() {
+        swingValue.textContent = Math.round(swingAmount * 100) + "%";
+        const enabled = allowsSwing(mode);
+        swingSlider.disabled = !enabled;
+        swingSlider.style.opacity = enabled ? "1" : "0.7";
+        swingHelper.textContent = enabled
+          ? "Swing is currently shaping the metronome feel in this mode."
+          : "Swing does not affect quarter-note or triplet metronome modes.";
+        swingStatus.textContent = enabled && swingAmount > 0 ? "Yes" : "No";
+      }
+
+      function updateBarsUI() {
+        barToggleBtn.textContent = barCount === 2 ? "2 Bars" : "1 Bar";
+        barToggleBtn.classList.toggle("active", barCount === 2);
+        barStatus.textContent = barCount === 2 ? "2 Bars" : "1 Bar";
+        editBarStatus.textContent = "Bar " + (editBar + 1);
+        const showEditor = barCount === 2;
+        barEditorTitle.style.display = showEditor ? "block" : "none";
+        barGrid.style.display = showEditor ? "grid" : "none";
+        bar1Btn.classList.toggle("active", editBar === 0);
+        bar2Btn.classList.toggle("active", editBar === 1);
+      }
+
+      function renderTimeSigButtons() {
+        timeSigButtons.innerHTML = "";
+        Object.keys(TIME_SIGS).forEach((sig) => {
+          const btn = document.createElement("button");
+          btn.className = "timesig-btn" + (timeSig === sig ? " active" : "");
+          btn.textContent = sig;
+          btn.addEventListener("click", () => {
+            if (timeSig === sig) return;
+            timeSig = sig;
+            const slots = TIME_SIGS[sig].slots;
+            patterns = [new Array(slots).fill(false), new Array(slots).fill(false)];
+            editBar = 0;
+            playbackBar = 0;
+            mode = MODES_BY_SIG[sig][0].key;
+            timeSigStatus.textContent = sig;
+            const newSlots = TIME_SIGS[sig].resolutions
+              ? TIME_SIGS[sig].resolutions[get34Resolution(mode)].slots
+              : TIME_SIGS[sig].slots;
+            patterns = [new Array(newSlots).fill(false), new Array(newSlots).fill(false)];
+            activeCount.textContent = "0";
+            updateSwingUI();
+            updateLessonBox();
+            updateBarsUI();
+            renderTimeSigButtons();
+            renderModeButtons();
+            renderPresetButtons();
+            renderBeatLabels();
+            renderGrid();
+            restartPlaybackForTimingChange();
+          });
+          timeSigButtons.appendChild(btn);
+        });
+      }
+
+      function renderModeButtons() {
+        modeButtons.innerHTML = "";
+        MODES_BY_SIG[timeSig].forEach((item) => {
+          const btn = document.createElement("button");
+          btn.className = "mode-btn" + (mode === item.key ? " active" : "");
+          btn.textContent = item.label;
+          btn.addEventListener("click", () => {
+            const prevMode = mode;
+            mode = item.key;
+            modeValue.textContent = item.label;
+            if (timeSig === "3/4" && get34Resolution(prevMode) !== get34Resolution(mode)) {
+              patterns = [new Array(getSlots()).fill(false), new Array(getSlots()).fill(false)];
+              activeCount.textContent = "0";
+            }
+            updateSwingUI();
+            updateLessonBox();
+            renderModeButtons();
+            renderPresetButtons();
+            renderBeatLabels();
+            renderGrid();
+            restartPlaybackForTimingChange();
+          });
+          modeButtons.appendChild(btn);
+        });
+        const currentModeObj = MODES_BY_SIG[timeSig].find(m => m.key === mode);
+        if (currentModeObj) modeValue.textContent = currentModeObj.label;
+      }
+
+      function renderPresetButtons() {
+        presetButtons.innerHTML = "";
+        const currentRes = timeSig === "3/4" ? get34Resolution(mode) : null;
+        PRESETS_BY_SIG[timeSig].forEach((preset) => {
+          if (timeSig === "3/4" && preset.resolution !== currentRes) return;
+          const btn = document.createElement("button");
+          btn.className = "preset-btn";
+          btn.textContent = preset.label;
+          btn.addEventListener("click", () => {
+            patterns[0] = preset.patterns[0].map(Boolean);
+            patterns[1] = preset.patterns[1].map(Boolean);
+            if (preset.twoBar) { barCount = 2; editBar = 0; }
+            activeCount.textContent = String(getTotalActiveCount());
+            updateBarsUI();
+            renderGrid();
+            restartPlaybackForTimingChange();
+          });
+          presetButtons.appendChild(btn);
+        });
+      }
+
+      function renderBeatLabels() {
+        const sig = getSig();
+        beatLabels.innerHTML = "";
+        beatLabels.style.setProperty("--beat-label-cols", `repeat(${sig.beatsPerBar}, 1fr)`);
+        sig.beatLabels.forEach((label) => {
+          const div = document.createElement("div");
+          div.className = "beat-label";
+          if (timeSig === "6/8") div.style.textAlign = "center";
+          div.textContent = label;
+          beatLabels.appendChild(div);
+        });
+      }
+
+      function renderGrid() {
+        const sig = getSig();
+        labelRow.innerHTML = "";
+        gridRow.innerHTML = "";
+
+        const cols = `repeat(${sig.slots}, minmax(42px, 1fr))`;
+        labelRow.style.setProperty("--grid-cols", cols);
+        gridRow.style.setProperty("--grid-cols", cols);
+        labelRow.style.gridTemplateColumns = cols;
+        gridRow.style.gridTemplateColumns = cols;
+
+        const activePattern = getEditPattern();
+
+        sig.subdivLabels.forEach((label, index) => {
+          const isBeatEnd = (index + 1) % sig.slotsPerBeat === 0 && index < sig.slots - 1;
+          const isStrongBeat = sig.strongBeats && sig.strongBeats.includes(index);
+
+          const labelCell = document.createElement("div");
+          labelCell.className = "grid-label-cell" + (isBeatEnd ? " beat-end" : "");
+          const span = document.createElement("span");
+          span.textContent = label;
+          labelCell.appendChild(span);
+          labelRow.appendChild(labelCell);
+
+          const shouldShowPlay = currentStep === index && playbackBar === editBar;
+          const cell = document.createElement("button");
+          cell.className = "grid-cell" +
+            (isStrongBeat ? " strong-beat" : "") +
+            (activePattern[index] ? " active" : "") +
+            (shouldShowPlay ? " playing" : "") +
+            (isBeatEnd ? " beat-end" : "");
+          cell.textContent = activePattern[index] ? "×" : "";
+          cell.setAttribute("aria-label", `Toggle ${sig.subdivLabels[index]} at position ${index + 1} in bar ${editBar + 1}`);
+          cell.addEventListener("click", () => {
+            if (navigator.vibrate) navigator.vibrate(8);
+            activePattern[index] = !activePattern[index];
+            activeCount.textContent = String(getTotalActiveCount());
+            renderGrid();
+            restartPlaybackForTimingChange();
+          });
+          gridRow.appendChild(cell);
+        });
+      }
+
+      // ─── Slider / button events ───────────────────────────────────────────────
+      tempoSlider.addEventListener("input", (e) => { tempo = Number(e.target.value); tempoValue.textContent = String(tempo); });
+      tempoSlider.addEventListener("change", restartPlaybackForTimingChange);
+
+      woodVolSlider.addEventListener("input", (e) => { woodVol = clampVolume(e.target.value); woodVolValue.textContent = woodVol.toFixed(2); });
+      cowVolSlider.addEventListener("input",  (e) => { cowVol  = clampVolume(e.target.value); cowVolValue.textContent  = cowVol.toFixed(2);  });
+
+      swingSlider.addEventListener("input", (e) => {
+        swingAmount = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+        updateSwingUI();
+      });
+      swingSlider.addEventListener("change", restartPlaybackForTimingChange);
+
+      playBtn.addEventListener("click", async () => {
+        if (isPlaying) { stopPlayback(); return; }
+        try {
+          const ctx = await getContext();
+          primeSafariAudio(ctx);
+          await startPlayback();
+        } catch (err) { console.error("Audio failed to start:", err); }
+      });
+
+      clearBtn.addEventListener("click", () => {
+        patterns[editBar] = new Array(getSlots()).fill(false);
+        activeCount.textContent = String(getTotalActiveCount());
+        renderGrid();
+        restartPlaybackForTimingChange();
+      });
+
+      resetBtn.addEventListener("click", () => {
+        timeSig   = "4/4";
+        patterns  = [new Array(16).fill(false), new Array(16).fill(false)];
+        mode      = "quarter";
+        tempo     = 80;
+        woodVol   = 1;
+        cowVol    = 1;
+        swingAmount = 0;
+        barCount  = 1;
+        editBar   = 0;
+        playbackBar = 0;
+        currentPrompt = PRACTICE_PROMPTS[Math.floor(Math.random() * PRACTICE_PROMPTS.length)];
+        updateLessonBox();
+        tempoSlider.value  = "80";
+        woodVolSlider.value = "1";
+        cowVolSlider.value  = "1";
+        swingSlider.value   = "0";
+        tempoValue.textContent   = "80";
+        woodVolValue.textContent = "1.00";
+        cowVolValue.textContent  = "1.00";
+        activeCount.textContent  = "0";
+        timeSigStatus.textContent = "4/4";
+        updateSwingUI();
+        updateBarsUI();
+        renderTimeSigButtons();
+        renderModeButtons();
+        renderPresetButtons();
+        renderBeatLabels();
+        renderGrid();
+        restartPlaybackForTimingChange();
+      });
+
+      barToggleBtn.addEventListener("click", () => {
+        barCount = barCount === 1 ? 2 : 1;
+        if (barCount === 1) { editBar = 0; playbackBar = 0; patterns[1] = new Array(getSlots()).fill(false); }
+        activeCount.textContent = String(getTotalActiveCount());
+        updateBarsUI();
+        renderGrid();
+        restartPlaybackForTimingChange();
+      });
+
+      bar1Btn.addEventListener("click", () => { editBar = 0; updateBarsUI(); renderGrid(); });
+      bar2Btn.addEventListener("click", () => { if (barCount !== 2) return; editBar = 1; updateBarsUI(); renderGrid(); });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && audioContext && audioContext.state === "suspended") {
+          audioContext.resume().catch(() => {});
+        }
+      });
+
+      // ─── Lesson box ───────────────────────────────────────────────────────────
+      function updateLessonBox() {
+        let extra = "";
+        if (timeSig === "6/8" && mode === "sixteenth") {
+          extra = '<span style="color:#666;font-size:13px;">(In 6/8, sixteenth notes fall between the counted 8th-note beats — you will hear 2 clicks per number but each grid cell represents one eighth note.)</span>';
+        }
+        lessonBox.innerHTML = "<strong>Practice prompt:</strong> " + currentPrompt + extra;
+      }
+
+      // ─── Init ─────────────────────────────────────────────────────────────────
+      updateLessonBox();
+      timeSigStatus.textContent = timeSig;
+      modeValue.textContent = "1/4";
+      tempoValue.textContent = String(tempo);
+      woodVolValue.textContent = woodVol.toFixed(2);
+      cowVolValue.textContent  = cowVol.toFixed(2);
+      activeCount.textContent  = "0";
+      updateSwingUI();
+      updateBarsUI();
+      renderTimeSigButtons();
+      renderModeButtons();
+      renderPresetButtons();
+      renderBeatLabels();
+      renderGrid();
+    })();
+  </script>
+  <!-- Sticky play bar — visible only on mobile via CSS -->
+  <div class="sticky-play">
+    <button class="primary-btn" id="stickyPlayBtn">Play</button>
+    <button class="secondary-btn" id="stickyClearBtn">Clear</button>
+    <button class="secondary-btn" id="stickyResetBtn">Reset</button>
+  </div>
+
+  <script>
+    document.getElementById("stickyPlayBtn").addEventListener("click", () =>
+      document.getElementById("playBtn").click());
+    document.getElementById("stickyClearBtn").addEventListener("click", () =>
+      document.getElementById("clearBtn").click());
+    document.getElementById("stickyResetBtn").addEventListener("click", () =>
+      document.getElementById("resetBtn").click());
+
+    const observer = new MutationObserver(() => {
+      document.getElementById("stickyPlayBtn").textContent =
+        document.getElementById("playBtn").textContent;
+    });
+    observer.observe(document.getElementById("playBtn"), { childList: true, characterData: true, subtree: true });
+  </script>
+</body>
+</html>
