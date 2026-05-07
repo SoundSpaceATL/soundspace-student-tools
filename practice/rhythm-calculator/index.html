@@ -182,12 +182,10 @@
       cursor: pointer;
     }
 
-    /* Beat label row — columns driven by JS via CSS custom property */
-    .beat-labels {
+    /* Beat label row — shares the same column grid as subdivision rows */
+    .beat-label-row {
       display: grid;
-      grid-template-columns: var(--beat-label-cols, repeat(4, 1fr));
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 0;
+      padding: 0 1px; /* offsets grid-inner's 1px border so columns stay aligned */
     }
 
     .beat-label {
@@ -195,18 +193,24 @@
       font-size: 14px;
       font-weight: 700;
       color: var(--muted);
-    }
-
-    .beat-label:not(:last-child) {
       border-right: 1px solid var(--line);
     }
 
+    .beat-label:last-child { border-right: 0; }
+
+    .beat-label.beat-end {
+      border-right: 2px solid var(--line-strong);
+    }
+
     .grid-shell {
+      margin-bottom: 14px;
+    }
+
+    .grid-inner {
       border: 1px solid var(--line);
       border-radius: 16px;
       overflow: hidden;
       background: #fff;
-      margin-bottom: 14px;
     }
 
     /* Grid rows — columns also driven by JS */
@@ -325,13 +329,13 @@
       .mode-btn { padding: 10px 10px; font-size: 13px; white-space: normal; text-align: center; }
       .timesig-btn { padding: 10px 14px; font-size: 15px; font-weight: 700; }
       /* Grid: no horizontal scroll — scale to fit screen width */
-      .grid-shell { overflow: hidden; margin-bottom: 12px; }
+      .grid-shell { margin-bottom: 12px; }
+      .grid-inner { overflow: hidden; }
       .grid-label-row,
       .grid-row { min-width: 0; width: 100%; }
       /* Cells shrink to fit — no fixed min-height on mobile */
       .grid-label-cell { height: 32px; font-size: 11px; }
       .grid-cell { min-height: 54px; font-size: 22px; }
-      .beat-labels { overflow: hidden; }
       .beat-label { padding: 0 0 6px 4px; font-size: 11px; }
       .slider-wrap { margin-bottom: 14px; }
       .section-label,
@@ -422,11 +426,12 @@
           <button class="bar-btn" id="bar2Btn">Editing Bar 2</button>
         </div>
 
-        <div class="beat-labels" id="beatLabels"></div>
-
         <div class="grid-shell">
-          <div class="grid-label-row" id="labelRow"></div>
-          <div class="grid-row" id="gridRow"></div>
+          <div class="beat-label-row" id="beatLabelRow"></div>
+          <div class="grid-inner">
+            <div class="grid-label-row" id="labelRow"></div>
+            <div class="grid-row" id="gridRow"></div>
+          </div>
         </div>
 
         <div class="lesson-box" id="lessonBox"></div>
@@ -656,7 +661,7 @@
       const resetBtn       = document.getElementById("resetBtn");
       const labelRow       = document.getElementById("labelRow");
       const gridRow        = document.getElementById("gridRow");
-      const beatLabels     = document.getElementById("beatLabels");
+      const beatLabelRow   = document.getElementById("beatLabelRow");
       const modeButtons    = document.getElementById("modeButtons");
       const presetButtons  = document.getElementById("presetButtons");
       const barToggleBtn   = document.getElementById("barToggleBtn");
@@ -1026,7 +1031,6 @@
             renderTimeSigButtons();
             renderModeButtons();
             renderPresetButtons();
-            renderBeatLabels();
             renderGrid();
             restartPlaybackForTimingChange();
           });
@@ -1052,7 +1056,6 @@
             updateLessonBox();
             renderModeButtons();
             renderPresetButtons();
-            renderBeatLabels();
             renderGrid();
             restartPlaybackForTimingChange();
           });
@@ -1083,29 +1086,28 @@
         });
       }
 
-      function renderBeatLabels() {
-        const sig = getSig();
-        beatLabels.innerHTML = "";
-        beatLabels.style.setProperty("--beat-label-cols", `repeat(${sig.beatsPerBar}, 1fr)`);
-        sig.beatLabels.forEach((label) => {
-          const div = document.createElement("div");
-          div.className = "beat-label";
-          if (timeSig === "6/8") div.style.textAlign = "center";
-          div.textContent = label;
-          beatLabels.appendChild(div);
-        });
-      }
-
       function renderGrid() {
         const sig = getSig();
+        beatLabelRow.innerHTML = "";
         labelRow.innerHTML = "";
         gridRow.innerHTML = "";
 
         const cols = `repeat(${sig.slots}, minmax(42px, 1fr))`;
+        beatLabelRow.style.gridTemplateColumns = cols;
         labelRow.style.setProperty("--grid-cols", cols);
         gridRow.style.setProperty("--grid-cols", cols);
         labelRow.style.gridTemplateColumns = cols;
         gridRow.style.gridTemplateColumns = cols;
+
+        sig.beatLabels.forEach((label, beatIndex) => {
+          const isBeatEnd = beatIndex < sig.beatsPerBar - 1;
+          const div = document.createElement("div");
+          div.className = "beat-label" + (isBeatEnd ? " beat-end" : "");
+          div.style.gridColumn = `span ${sig.slotsPerBeat}`;
+          if (timeSig === "6/8") div.style.textAlign = "center";
+          div.textContent = label;
+          beatLabelRow.appendChild(div);
+        });
 
         const activePattern = getEditPattern();
 
@@ -1196,7 +1198,6 @@
         renderTimeSigButtons();
         renderModeButtons();
         renderPresetButtons();
-        renderBeatLabels();
         renderGrid();
         restartPlaybackForTimingChange();
       });
@@ -1241,7 +1242,6 @@
       renderTimeSigButtons();
       renderModeButtons();
       renderPresetButtons();
-      renderBeatLabels();
       renderGrid();
     })();
   </script>
